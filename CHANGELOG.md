@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 (10/12/2026): fechar o jogo devolve a GPU
+
+- Ao fechar, o jogo chama `renderer.forceContextLoss()` depois de descartar o motor. O `dispose()` libera texturas e buffers, mas o contexto WebGL só morria quando o canvas era coletado, e no iPhone reabrir o jogo antes disso somava dois contextos no processo de conteúdo que o iOS mata por memória. Só ao fechar: a troca de mundo reaproveita o canvas e não pode perder o contexto. Teste em `test/jogoRoqueCraft.spec.js`.
+
 ## 0.1.6 (27/11/2026): HUD acessível
 
 - As barras de vida, fome, armadura e ar têm `role="img"`: o nome delas (`aria-label`) não valia num `div` sem papel, e o axe reprovava (aria-prohibited-attr).
