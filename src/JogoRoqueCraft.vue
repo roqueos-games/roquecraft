@@ -2260,6 +2260,22 @@ onMounted(async () => {
   }
 })
 
+/**
+ * Devolve a GPU na hora em que o jogo fecha.
+ *
+ * `renderer.dispose()` libera texturas e buffers, mas o contexto WebGL só morre quando
+ * o canvas é coletado, e no WebKit do iPhone isso pode levar minutos. Abrir o jogo de
+ * novo nesse meio tempo soma um contexto ao outro no mesmo processo de conteúdo, que é
+ * o processo que o iOS mata por memória (roqueos-mobile docs/MEMORIA.md).
+ */
+function soltarContextoWebGL(renderer) {
+  try {
+    renderer?.forceContextLoss?.()
+  } catch {
+    // Contexto já perdido: não há o que soltar.
+  }
+}
+
 function onContextLost(e) {
   e.preventDefault()
   cancelled = true
@@ -2270,7 +2286,14 @@ function onContextLost(e) {
 onBeforeUnmount(() => {
   if (mp.active && mp.code && myUid.value) salaDoJogo.leaveRoom({ code: mp.code, uid: myUid.value })
   persist()
+  // Sai antes do `forceContextLoss` abaixo: a perda que nós mesmos pedimos não é a
+  // tela de erro de "contexto perdido".
+  canvasEl.value?.removeEventListener('webglcontextlost', onContextLost)
+  // ⚠️ SÓ AO FECHAR, nunca no `teardownGame`. Ele também roda ao trocar de mundo,
+  // e o motor novo nasce NO MESMO canvas: um contexto perdido ali não volta.
+  const renderer = engine?.renderer
   teardownGame()
+  soltarContextoWebGL(renderer)
   // Trovão agendado é um setTimeout com até 18 s de vida. Fechar o jogo sem
   // cancelar deixa um estouro tocando depois da janela fechada, com o motor de
   // áudio já destruído, que é como um "cannot read property of null" chega ao

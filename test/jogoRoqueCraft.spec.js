@@ -33,7 +33,10 @@ import enUS from '../i18n/en-US.json'
 
 vi.mock('three', async () => (await import('./threeStub.js')).makeThreeStub())
 
-const { motorFalso } = vi.hoisted(() => ({ motorFalso: vi.fn() }))
+const { motorFalso, contextoSolto } = vi.hoisted(() => ({
+  motorFalso: vi.fn(),
+  contextoSolto: vi.fn(),
+}))
 
 // A cena é a fronteira com a GPU: tudo que ela devolve é o que o componente
 // fia. Trocá-la por um dublê é o que deixa o boot inteiro rodar em jsdom.
@@ -45,7 +48,11 @@ vi.mock('../src/servicos/cena.js', () => ({
       engine: {
         camera: { fov: 70, updateProjectionMatrix: vi.fn(), position: { set: vi.fn() } },
         scene: { add: vi.fn(), remove: vi.fn() },
-        renderer: { domElement: document.createElement('canvas'), dispose: vi.fn() },
+        renderer: {
+          domElement: document.createElement('canvas'),
+          dispose: vi.fn(),
+          forceContextLoss: contextoSolto,
+        },
         viewmodel: { setHeld: vi.fn(), setVisible: vi.fn(), swing: vi.fn() },
         setSection: vi.fn(),
         removeChunk: vi.fn(),
@@ -275,6 +282,23 @@ describe('o jogo abre', () => {
     // O engine falso conta as chamadas de `dispose`: um motor que sobrevive ao
     // fechamento é contexto WebGL vazado, e são poucos por aba.
     expect(motorFalso.mock.calls.length, 'o motor não foi descartado ao fechar').toBeGreaterThan(0)
+  })
+
+  it('Do front: fechar devolve o contexto WebGL na hora, depois de descartar o motor', async () => {
+    // Sem isto o contexto só morre quando o canvas é coletado. No iPhone, abrir o
+    // jogo de novo antes disso soma dois contextos no processo que o iOS mata por
+    // memória (roqueos-mobile docs/MEMORIA.md).
+    contextoSolto.mockClear()
+    motorFalso.mockClear()
+    await montarCom(novoHost())
+    await bootou()
+    expect(contextoSolto, 'soltou o contexto com o jogo aberto').not.toHaveBeenCalled()
+    desmontar()
+    await nextTick()
+    expect(contextoSolto).toHaveBeenCalledTimes(1)
+    expect(motorFalso.mock.invocationCallOrder[0]).toBeLessThan(
+      contextoSolto.mock.invocationCallOrder[0],
+    )
   })
 
   it('Do front: um ciclo de abrir e fechar não deixa NENHUM listener pendurado', async () => {
