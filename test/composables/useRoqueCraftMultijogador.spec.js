@@ -53,7 +53,9 @@ function redeFalsa(over = {}, quem = { uid: 'eu', nome: 'Eu' }) {
   // Como o host: sem conta, criar lança e entrar recusa com `sem-conta`; com
   // conta, os dois dizem quem é o jogador dentro da sala (`eu`).
   const semConta = () =>
-    Object.assign(new Error('a sala ao vivo pede conta'), { codigo: 'sem-conta' })
+    Object.assign(new Error('a sala ao vivo pede conta'), {
+      codigo: 'sem-conta',
+    })
   const assina = (nome) => (code, cb) => {
     chamadas[nome] = cb
     return () => cancelados++
@@ -201,7 +203,12 @@ function montar(over = {}) {
     ? { uid: over.identidade.uid.value, nome: over.identidade.nome.value }
     : { uid: 'eu', nome: 'Eu' }
   const r = redeFalsa(over.rede, quem)
-  const ui = { paused: ref(true), sairDoPonteiro: vi.fn(), focarChat: vi.fn(), avisar: vi.fn() }
+  const ui = {
+    paused: ref(true),
+    sairDoPonteiro: vi.fn(),
+    focarChat: vi.fn(),
+    avisar: vi.fn(),
+  }
   const mj = useRoqueCraftMultijogador({
     identidade: { nomePadrao: () => 'Jogador' },
     sessao,
@@ -366,9 +373,15 @@ describe('useRoqueCraftMultijogador', () => {
     const { mj, chamadas, estado } = montar()
     await mj.joinByCode('WXYZ')
     estado.instante = 1000
-    chamadas.aoReceberRelogio({ ticks: 1000 + TOLERANCIA_DO_RELOGIO, chuva: null })
+    chamadas.aoReceberRelogio({
+      ticks: 1000 + TOLERANCIA_DO_RELOGIO,
+      chuva: null,
+    })
     expect(estado.acertos, 'acertou dentro da folga: o sol pularia a cada mensagem').toEqual([])
-    chamadas.aoReceberRelogio({ ticks: 1000 + TOLERANCIA_DO_RELOGIO + 1, chuva: null })
+    chamadas.aoReceberRelogio({
+      ticks: 1000 + TOLERANCIA_DO_RELOGIO + 1,
+      chuva: null,
+    })
     expect(estado.acertos).toEqual([1000 + TOLERANCIA_DO_RELOGIO + 1])
     // Meia-noite: 23.990 local contra 10 remoto é 20 ticks de desvio, não um dia.
     estado.instante = 23990
@@ -388,6 +401,97 @@ describe('useRoqueCraftMultijogador', () => {
     expect(estado.climas).toEqual([1])
     chamadas.aoReceberRelogio({ ticks: 1000, chuva: null })
     expect(estado.climas).toEqual([1, null])
+  })
+
+  it('a recusa da presença devolve a sessão inteira antes de repetir a entrada', async () => {
+    const { mj, estado, rede } = montar()
+    const inventario = estado.inventario
+    const posicao = { ...estado.pos }
+    mj.openLobby()
+    mj.mp.codeInput = 'WXYZ'
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
+      rede.enterRoom.mockImplementationOnce(async () => {
+        estado.inventario = []
+        estado.instante = 0
+        throw new Error('presença recusada')
+      })
+      await mj.joinByCode()
+      expect(estado.semente).toBe(1)
+      expect(estado.inventario).toBe(inventario)
+      expect(estado.instante).toBe(1000)
+      expect(estado.restauracoes[tentativa].player).toEqual(posicao)
+      expect(mj.mp).toMatchObject({
+        active: false,
+        mode: 'menu',
+        error: 'joinFailed',
+        code: '',
+        codeInput: 'WXYZ',
+        hostUid: '',
+        isHost: false,
+      })
+      expect(mj.meuUid.value).toBe('')
+      expect(mj.lobbyOpen.value).toBe(true)
+      expect(mj.assinaturasAbertas()).toBe(0)
+      mj.closeLobby()
+      mj.openLobby()
+      expect(mj.mp.mode).toBe('menu')
+    }
+    await mj.joinByCode()
+    expect(mj.mp.mode).toBe('connected')
+    await mj.leaveMultiplayer()
+    expect(estado.semente).toBe(1)
+    expect(estado.inventario).toBe(inventario)
+  })
+
+  it('a recusa do anfitrião na própria semente limpa o convite sem apagar a sala', async () => {
+    const { mj, estado, rede } = montar()
+    rede.enterRoom.mockRejectedValueOnce(new Error('presença recusada'))
+    await mj.hostRoom()
+    expect(mj.mp).toMatchObject({
+      active: false,
+      isHost: false,
+      joinUrl: '',
+      qr: '',
+      code: '',
+      error: 'joinFailed',
+    })
+    expect(estado.restauracoes).toHaveLength(1)
+    expect(rede.leaveRoom).not.toHaveBeenCalled()
+  })
+
+  it.each(['joining', 'creating'])('reabrir o lobby aguarda a presença em %s', async (modo) => {
+    const { mj, rede } = montar()
+    let confirmar
+    rede.enterRoom.mockReturnValueOnce(
+      new Promise((resolve) => {
+        confirmar = resolve
+      }),
+    )
+    mj.openLobby()
+    const entrando = modo === 'joining' ? mj.joinByCode('WXYZ') : mj.hostRoom()
+    await vi.waitFor(() => expect(rede.enterRoom).toHaveBeenCalledOnce())
+    mj.closeLobby()
+    mj.openLobby()
+    expect(mj.mp.mode).toBe(modo)
+    confirmar()
+    await entrando
+    expect(mj.mp.mode).toBe('connected')
+  })
+
+  it('uma presença confirmada depois do desmonte não reabre os ouvintes', async () => {
+    const { mj, rede } = montar()
+    let confirmar
+    const pendente = new Promise((resolve) => {
+      confirmar = resolve
+    })
+    rede.enterRoom.mockReturnValueOnce(pendente)
+    const entrando = mj.joinByCode('WXYZ')
+    await vi.waitFor(() => expect(rede.enterRoom).toHaveBeenCalledOnce())
+    mj.encerrar()
+    confirmar()
+    await entrando
+    expect(mj.assinaturasAbertas()).toBe(0)
+    expect(mj.mp.mode).not.toBe('connected')
   })
 
   it('sair cancela TODAS as assinaturas e fecha o sync de blocos', async () => {
@@ -517,7 +621,9 @@ describe('useRoqueCraftMultijogador', () => {
   it('sem conta, hospedar e entrar recusam com o motivo certo', async () => {
     // Quem recusa agora é o host (`sem-conta`); o jogo traduz no aviso de
     // sempre e troca o menu do lobby pelo aviso de conta.
-    const { mj, chamadas } = montar({ identidade: { uid: ref(''), nome: ref('') } })
+    const { mj, chamadas } = montar({
+      identidade: { uid: ref(''), nome: ref('') },
+    })
     await mj.hostRoom()
     expect(mj.mp.error).toBe('needAccount')
     expect(mj.semConta.value).toBe(true)
@@ -540,7 +646,9 @@ describe('useRoqueCraftMultijogador', () => {
   })
 
   it('código que não existe volta pro menu sem entrar em nada', async () => {
-    const { mj, chamadas } = montar({ rede: { getRoomMeta: async () => null } })
+    const { mj, chamadas } = montar({
+      rede: { getRoomMeta: async () => null },
+    })
     await mj.joinByCode('ZZZZ')
     expect(mj.mp.error).toBe('codeNotFound')
     expect(mj.mp.mode).toBe('menu')
@@ -581,7 +689,12 @@ describe('useRoqueCraftMultijogador', () => {
     chamadas.aoReceberGolpes({ mobId: 'm1', damage: 500, by: 'outro' })
     chamadas.aoReceberGolpes({ mobId: 'nao-existe', damage: 5, by: 'outro' })
     expect(estado.golpes, 'golpe recusado foi aplicado').toEqual([['m1', 5]])
-    expect(mj.golpesRecusados()).toEqual({ dano: 1, alvo: 1, atacante: 1, alcance: 1 })
+    expect(mj.golpesRecusados()).toEqual({
+      dano: 1,
+      alvo: 1,
+      atacante: 1,
+      alcance: 1,
+    })
   })
 
   // ── Onda 6.3: a mobília é da sala ──────────────────────────────────────────
