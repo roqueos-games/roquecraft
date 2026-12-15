@@ -1,3 +1,5 @@
+import { BLOCKS, ID } from '../../src/servicos/blocks.js'
+import { itemDef } from '../../src/servicos/items.js'
 import { describe, it, expect } from 'vitest'
 import { criarHostFalso } from '@roqueos-games/jogo-sdk/host-falso'
 import {
@@ -126,5 +128,83 @@ describe('o payload inteiro do jogo', () => {
     const doV12 = parseSave(v12)
     const doV13 = parseSave(v13)
     expect({ ...doV12, version: 13 }).toEqual(doV13)
+  })
+})
+
+describe('pilhas que o antigo catálogo criativo oferecia sem serem itens', () => {
+  it.each([12, 13])(
+    'v%i preserva posição, quantidade e orientação após salvar de novo',
+    (version) => {
+      const slots = [
+        [0, 'diamondBlock', 64],
+        [1, 'stoneSlabTopo', 17],
+        [3, 'oakFenceC15', 11],
+        [4, 'oakDoorAbertaCima', 2],
+        [8, 'wheat0', 64],
+        [9, 'wheat7', 13],
+        [14, 'redstoneDust5', 3],
+        [16, 'farmlandWet', 6],
+        [25, 'netherQuartzOre', 4],
+        [29, 'iron_pickaxe', 1, 20],
+        [35, 'carrot1', 9],
+      ]
+      const edits = [0, 0, 5, ID.oakDoorAbertaCima, 0, 0, 9, ID.stoneSlabTopo]
+      const doc = {
+        version,
+        seed: 4242,
+        mode: 'creative',
+        edits,
+        inventory: version === 12 ? slots : slots.map((e) => ({ [A]: e })),
+      }
+      const original = structuredClone(doc)
+      const { inventory } = parseSave(doc)
+      expect(serializeInventory(inventory)).toEqual([
+        [0, 'diamondBlock', 64],
+        [1, 'stoneSlab', 17],
+        [3, 'oakFence', 11],
+        [4, 'oakDoor', 2],
+        [8, 'wheat_seeds', 64],
+        [9, 'wheat', 13],
+        [14, 'redstone', 3],
+        [16, 'dirt', 6],
+        [25, 'quartz', 4],
+        [29, 'iron_pickaxe', 1, 20],
+        [35, 'carrot', 9],
+      ])
+      expect(doc).toEqual(original)
+      const salvo = buildSavePayload({ seed: doc.seed, mode: doc.mode, inventory, edits })
+      expect(salvo.version).toBe(13)
+      const volta = parseSave(salvo)
+      expect(volta.inventory).toEqual(inventory)
+      expect(volta.edits.get('0,0')).toEqual(
+        new Map([
+          [5, ID.oakDoorAbertaCima],
+          [9, ID.stoneSlabTopo],
+        ]),
+      )
+    },
+  )
+
+  it('as 143 variantes acessíveis viram uma pilha válida, sem bônus ou sorteio', () => {
+    const antigas = Object.values(BLOCKS).filter((b) => b.id <= 254 && b.semItem && !b.unbreakable)
+    expect(antigas).toHaveLength(143)
+    for (const b of antigas) {
+      const { inventory } = parseSave({ version: 12, inventory: [[2, b.key, 64]] })
+      expect(inventory[2], b.key).toEqual({ item: b.drops || 'oakDoor', count: 64 })
+      expect(itemDef(inventory[2].item), b.key).toBeTruthy()
+    }
+  })
+
+  it('não inventa itens para blocos inacessíveis, chaves desconhecidas ou pilhas inválidas', () => {
+    const inventory = [
+      'waterFlow1',
+      'lavaFalling',
+      'netherPortalX',
+      'oakFenceC16',
+      'constructor',
+      '__proto__',
+    ].map((key, i) => [i, key, 1])
+    inventory.push([7, 'stoneSlabTopo', 65], [8, 'wheat0', 0.5])
+    expect(parseSave({ version: 12, inventory }).inventory).toEqual(createInventory())
   })
 })

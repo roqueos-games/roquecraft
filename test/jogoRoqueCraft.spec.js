@@ -24,6 +24,8 @@ import { nextTick } from 'vue'
 import { VERSAO_DO_CONTRATO } from '@roqueos-games/jogo-sdk'
 import { criarHostFalso } from '@roqueos-games/jogo-sdk/host-falso'
 import jogo from '../src/index.js'
+import { BLOCKS } from '../src/servicos/blocks.js'
+import { carregarTextos, IDIOMAS_COM_TEXTO } from '../src/textos.js'
 import { buildSavePayload } from '../src/servicos/roqueCraftSave.js'
 import { criarCena } from '../src/servicos/cena.js'
 import { criarFalaDoRoqueOS } from '../src/servicos/falaDoRoqueOS.js'
@@ -79,7 +81,7 @@ vi.mock('../src/servicos/cena.js', () => ({
 // espera para sempre em "Ligando o motor". O jogo trata ícone faltando.
 vi.mock('../src/servicos/icones.js', async (real) => ({
   ...(await real()),
-  montarIconesDoJogo: async () => ({}),
+  montarIconesDoJogo: async () => ({ diamondBlock: 'data:x' }),
 }))
 // A ponte do aldeão até a `ia` do host, espiada para o teste da fiação.
 vi.mock('../src/servicos/falaDoRoqueOS.js', async (real) => {
@@ -240,6 +242,36 @@ describe('RoqueCraft pelo jogo-sdk: o contrato', () => {
     expect(() => jogo.mount(palco(), novoHost({ progresso: false }))).toThrow(/progresso/)
   })
 
+  it.each(['Voltar', 'Escape'])(
+    'a capa abre Ajustes diretamente e %s devolve o foco sem iniciar partida',
+    async (saida) => {
+      await montarCom(novoHost({ idioma: 'pt-BR' }))
+      await bootou()
+      const abrir = $('[data-test="rc-settings"]')
+      const canvas = $('canvas')
+      canvas.requestPointerLock = vi.fn()
+      abrir.focus()
+      abrir.click()
+      await nextTick()
+      await nextTick()
+      expect($('.rc-pause__title').textContent).toBe(ptBR.pause.settings)
+      expect($('.rc-pause__panel input[type="range"]')).not.toBeNull()
+      if (saida === 'Voltar') {
+        const voltar = $('.rc-pause__btn')
+        expect(voltar.textContent.trim()).toBe(ptBR.common.back)
+        voltar.click()
+      } else {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true }),
+        )
+      }
+      await nextTick()
+      expect($('.rc-pause')).toBeNull()
+      expect(document.activeElement).toBe(abrir)
+      expect(canvas.requestPointerLock).not.toHaveBeenCalled()
+    },
+  )
+
   it('fala o idioma do host, e troca quando o host troca', async () => {
     await montarCom(novoHost({ idioma: 'en-US' }))
     await bootou()
@@ -381,6 +413,34 @@ describe('o save na conta, pelo host', () => {
     await bootou()
     const avisos = pedidos('avisar', 'avisar').map((c) => c.args)
     expect(avisos).toEqual([[ptBR.error.saveIndisponivel, { tipo: 'erro', fixo: true }]])
+  })
+
+  it('o catálogo criativo oferece apenas peças de inventário nos dez idiomas', async () => {
+    const salvo = buildSavePayload({ seed: 4242, mode: 'creative' })
+    await montarCom(novoHost({ uid: 'u1', idioma: 'pt-BR', progresso: { salvo } }))
+    await bootou()
+    $('[data-test="rc-continue"]').click()
+    await nextTick()
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e' }))
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', key: 'e' }))
+    await nextTick()
+    const pecas = Object.values(BLOCKS).filter(
+      (b) => !b.semItem && (!b.unbreakable || b.key === 'bedrock'),
+    )
+    const botoes = () => [...el.querySelectorAll('.rc-inv__book-row--wrap button')]
+    expect(botoes()).toHaveLength(pecas.length)
+    expect(IDIOMAS_COM_TEXTO).toHaveLength(10)
+    for (const idioma of IDIOMAS_COM_TEXTO) {
+      const textos = await carregarTextos(idioma)
+      host.disparar('idioma', idioma)
+      const nomes = pecas.map((b) => textos.blocks[b.key])
+      expect(nomes.every((nome) => nome?.trim())).toBe(true)
+      await vi.waitFor(() => {
+        expect(botoes().map((b) => b.getAttribute('aria-label'))).toEqual(nomes)
+      })
+      expect(botoes().map((b) => b.title)).toEqual(nomes)
+      expect($('.rc-inv__book-row--wrap img').alt).toBe(textos.blocks.diamondBlock)
+    }
   })
 
   it('com conta, abre o mundo salvo e, ao fechar, pede ao host para SUBSTITUIR o documento', async () => {
