@@ -28,6 +28,18 @@ describe('RCPause', () => {
     expect(w.find('[data-test="rc-venceu"]').exists()).toBe(false)
   })
 
+  it('Ajustes na partida volta à pausa e não retoma o jogo sozinho', async () => {
+    const w = montar({ settings: { sensitivity: 1, music: 0.5 } })
+    await w
+      .findAll('button')
+      .find((b) => b.text().includes('roqueCraft.pause.settings'))
+      .trigger('click')
+    expect(w.find('input[type="range"]').exists()).toBe(true)
+    await w.find('.rc-pause__btn').trigger('click')
+    expect(w.text()).toContain('roqueCraft.pause.resume')
+    expect(w.emitted('resume')).toBeUndefined()
+  })
+
   it('⚠️ com `venceu` abre DIRETO nos créditos, com o título e a linha da vitória', async () => {
     const w = montar({ venceu: true })
     expect(w.text()).toContain('roqueCraft.fim.venceu')

@@ -4,7 +4,7 @@
       class="rc-pause__panel ros-scrollbar-dark"
       role="dialog"
       aria-modal="true"
-      :aria-label="t('roqueCraft.title')"
+      :aria-label="t(tab === 'settings' ? 'roqueCraft.pause.settings' : 'roqueCraft.title')"
     >
       <template v-if="dead">
         <h2 class="rc-pause__title rc-pause__title--death">{{ t('roqueCraft.death.title') }}</h2>
@@ -149,7 +149,7 @@
           />
         </label>
 
-        <button class="rc-btn rc-pause__btn" @click="tab = 'menu'">
+        <button class="rc-btn rc-pause__btn" @click="voltarDosAjustes">
           {{ t('common.back') }}
         </button>
       </template>
@@ -201,6 +201,7 @@ import { creditos } from '../servicos/creditos.js'
 
 const props = defineProps({
   settings: { type: Object, required: true },
+  daCapa: { type: Boolean, default: false },
   mode: { type: String, default: 'survival' },
   seed: { type: [Number, String], default: 0 },
   mpActive: { type: Boolean, default: false },
@@ -223,7 +224,11 @@ const t = useTextos()
 // `useFocoDeTela` — e `focoDeTela.js` para a regra pura.
 const raizDaTela = ref(null)
 const { aoTeclar } = useFocoDeTela(raizDaTela)
-const tab = ref(props.venceu ? 'credits' : 'menu')
+const tab = ref(props.venceu ? 'credits' : props.daCapa ? 'settings' : 'menu')
+function voltarDosAjustes() {
+  if (props.daCapa) emit('resume')
+  else tab.value = 'menu'
+}
 watch(
   () => props.venceu,
   (v) => {

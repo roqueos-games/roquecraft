@@ -1,7 +1,5 @@
 <template>
   <div class="rc-start" ref="raizDaTela" @keydown="aoTeclar">
-    <div class="rc-start__scrim" />
-
     <div class="rc-start__brand">
       <img class="rc-start__mark" :src="ICON" alt="" draggable="false" />
       <h1 class="rc-start__logo"><span>Roque</span><span class="rc-start__logo-b">Craft</span></h1>
@@ -121,7 +119,14 @@ const saveLabel = computed(() => {
   z-index: 6;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  // As margens automáticas cedem antes de empurrar a marca para fora do palco.
+  container: capa / size;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  > * {
+    flex-shrink: 0;
+  }
   padding: calc(var(--ros-space-8, 32px) + var(--ros-jogo-safe-top, env(safe-area-inset-top)))
     calc(var(--ros-space-8, 32px) + env(safe-area-inset-left))
     calc(var(--ros-space-8, 32px) + env(safe-area-inset-bottom))
@@ -131,21 +136,17 @@ const saveLabel = computed(() => {
 
   // Scrim só do lado do texto: o mundo continua visível à direita, girando.
   // Um véu escuro por cima de tudo mataria o motivo de a câmera estar orbitando.
-  &__scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      100deg,
-      var(--rc-start-bg-1) 0%,
-      var(--rc-start-bg-2) 34%,
-      var(--rc-start-bg-3) 62%,
-      var(--rc-start-bg-4) 100%
-    );
-    pointer-events: none;
-  }
+  background: linear-gradient(
+    100deg,
+    var(--rc-start-bg-1) 0%,
+    var(--rc-start-bg-2) 34%,
+    var(--rc-start-bg-3) 62%,
+    var(--rc-start-bg-4) 100%
+  );
 
   &__brand {
     position: relative;
+    margin-top: auto;
     margin-bottom: var(--ros-space-7, 28px);
   }
 
@@ -247,7 +248,10 @@ const saveLabel = computed(() => {
     position: relative;
     margin-top: var(--ros-space-6, 24px);
     font-size: var(--ros-text-xs, 10px);
-    color: rgba(var(--ros-white-rgb, 255, 255, 255), 0.42);
+    margin-bottom: auto;
+    color: var(--rc-texto);
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 6px var(--rc-start-shadow-3);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -256,27 +260,57 @@ const saveLabel = computed(() => {
 // cima - senão o botão some sobre o céu claro.
 @media (max-width: 720px) {
   .rc-start {
-    justify-content: flex-end;
     // a linha da semente encostava na borda inferior no retrato
     padding-bottom: calc(var(--ros-space-6, 24px) + env(safe-area-inset-bottom));
 
-    &__scrim {
-      background: linear-gradient(
-        180deg,
-        var(--rc-start-bg-7) 0%,
-        var(--rc-start-bg-8) 42%,
-        var(--rc-start-bg-9) 100%
-      );
-    }
+    background: linear-gradient(
+      180deg,
+      var(--rc-start-bg-7) 0%,
+      var(--rc-start-bg-8) 42%,
+      var(--rc-start-bg-9) 100%
+    );
     &__menu {
       max-width: none;
     }
     &__foot {
+      margin-bottom: 0;
       margin-top: var(--ros-space-4, 16px);
     }
     &__mark {
       width: 52px;
       height: 52px;
+    }
+  }
+}
+// A janela do jogo pode ser baixa mesmo numa tela grande. O ícone fica ao
+// lado do título sem reduzir o alvo de toque nem esconder a semente.
+@container capa (max-height: 540px) and (min-width: 430px) {
+  .rc-start {
+    &__brand {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      column-gap: var(--ros-space-3, 12px);
+      margin-bottom: var(--ros-space-3, 12px);
+    }
+    &__mark {
+      grid-row: 1 / 3;
+      width: 48px;
+      height: 48px;
+      margin-bottom: 0;
+    }
+    &__logo {
+      font-size: 2rem;
+    }
+    &__tag {
+      margin-top: var(--ros-space-1, 4px);
+      max-width: none;
+    }
+    &__btn {
+      padding-block: var(--ros-space-2, 8px);
+    }
+    &__foot {
+      margin-top: var(--ros-space-2, 8px);
     }
   }
 }

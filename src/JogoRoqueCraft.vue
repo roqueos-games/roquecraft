@@ -159,6 +159,7 @@
       <RCPause
         v-if="paused || survival.dead"
         :settings="settings"
+        :da-capa="!naPartida"
         :mode="mode"
         :seed="seed"
         :mp-active="mp.active"
@@ -284,7 +285,7 @@ import {
   isUnbreakable,
   FACE_LAYERS,
 } from './servicos/blocks.js'
-import { itemDef, placeableBlock, toolOf, maxStack } from './servicos/items.js'
+import { itemDef, isBlockItem, placeableBlock, toolOf, maxStack } from './servicos/items.js'
 import { maoDoItem } from './servicos/pecaNaMao.js'
 import { findRecipe, craftableWith } from './servicos/recipes.js'
 import {
@@ -703,7 +704,8 @@ const hotbarSlots = computed(() => inventory.value.slice(0, HOTBAR_SIZE))
 const xpProgressValue = computed(() => xpProgress(survival))
 const allBlockItems = computed(() =>
   Object.values(BLOCKS)
-    .filter((b) => !b.unbreakable || b.key === 'bedrock')
+    // Orientação, encaixe e estágio da planta são estados do mundo, não peças.
+    .filter((b) => isBlockItem(b.key) && (!b.unbreakable || b.key === 'bedrock'))
     .map((b) => b.key),
 )
 // A grade tem 9 posições, mas 2×2 só usa as 4 primeiras - passar as 9 pro
@@ -1781,6 +1783,10 @@ function destravarAudio() {
 
 // ── Pausa, ajustes, modo ────────────────────────────────────────────────────
 function togglePause() {
+  if (!naPartida.value) {
+    paused.value = false
+    return
+  }
   paused.value = !paused.value
   if (paused.value) exitPointerLock()
   else if (!isMobile.value) requestLock()
@@ -1788,7 +1794,7 @@ function togglePause() {
 function resumeGame() {
   paused.value = false
   venceu.value = false
-  if (!isMobile.value) requestLock()
+  if (naPartida.value && !isMobile.value) requestLock()
 }
 function toggleFly() {
   if (mode.value !== 'creative') return

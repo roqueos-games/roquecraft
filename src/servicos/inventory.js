@@ -9,7 +9,8 @@
 // dividir é testável sem montar componente.
 
 import { vestir, clicarNoLugar } from './armadura.js'
-import { maxStack, itemDef } from './items.js'
+import { BLOCK_BY_KEY, BLOCO_DA_PORTA } from './blocks.js'
+import { ITEMS, maxStack, itemDef } from './items.js'
 import { encantosParaSave, encantosDoSave } from './encantamento.js'
 import { codigoDaPocao, pocaoDoCodigo } from './fermentacao.js'
 
@@ -301,14 +302,38 @@ export function serializeInventory(slots) {
   return out
 }
 
+// Antes do filtro do Criativo, a paleta oferecia até estados do mundo sem item.
+// O último id naquele catálogo era 254. Blocos novos não herdam esta conversão.
+const ULTIMO_ID_DO_CATALOGO_ANTIGO = 254
+
+function itemDaPilhaSalva(chave, quantidade) {
+  if (typeof chave !== 'string') return null
+  if (Object.hasOwn(ITEMS, chave)) return chave
+  const bloco = BLOCK_BY_KEY[chave]
+  if (
+    !bloco?.semItem ||
+    bloco.unbreakable ||
+    bloco.liquid ||
+    bloco.id > ULTIMO_ID_DO_CATALOGO_ANTIGO
+  )
+    return null
+  // A metade de cima da porta não solta nada. Para as demais peças e cultivos,
+  // usar o produto fixo cadastrado, sem simular quebra, sorteio ou bônus.
+  const item = BLOCO_DA_PORTA[chave] || bloco.drops
+  if (!item || !Object.hasOwn(ITEMS, item)) return null
+  return Number.isInteger(quantidade) && quantidade <= maxStack(item) ? item : null
+}
+
 export function deserializeInventory(flat) {
   const inv = createInventory()
   if (!Array.isArray(flat)) return inv
   for (const e of flat) {
     if (!Array.isArray(e) || e.length < 3) continue
-    const [i, item, count, dur, enc, pocao] = e
+    const [i, chave, count, dur, enc, pocao] = e
     if (!Number.isInteger(i) || i < 0 || i >= INVENTORY_SIZE) continue
-    if (!itemDef(item) || !Number.isFinite(count) || count <= 0) continue
+    if (!Number.isFinite(count) || count <= 0) continue
+    const item = itemDaPilhaSalva(chave, count)
+    if (!item) continue
     const encantos = encantosDoSave(enc)
     inv[i] = dur != null ? { item, count, dur } : { item, count }
     if (encantos) inv[i].enc = encantos
