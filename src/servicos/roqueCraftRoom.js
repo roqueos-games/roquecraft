@@ -204,10 +204,18 @@ export function criarSalaDoRoqueCraft(sala) {
   const dentro = new Set()
   let eu = null
   const copiaDoEu = () => (eu ? { ...eu } : null)
+  // Entrada sem presença confirmada: só esquece o vínculo desta janela.
+  // Não apaga uma presença de outra aba nem a sala de quem continua nela.
+  const soltarVinculo = (code) => {
+    dentro.delete(code)
+    if (!dentro.size) eu = null
+    sala.sair(code)
+  }
 
   return {
     /** Quem é o jogador dentro da sala, ou null antes de criar ou entrar. */
     eu: copiaDoEu,
+    descartarEntrada: soltarVinculo,
 
     /**
      * Host cria a sala. `edits` é o `world.edits` do pipeline (Map<chunkKey, Map>),
@@ -307,8 +315,7 @@ export function criarSalaDoRoqueCraft(sala) {
       } catch {
         /* melhor esforço */
       } finally {
-        dentro.delete(code)
-        sala.sair(code)
+        soltarVinculo(code)
       }
     },
 

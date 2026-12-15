@@ -127,6 +127,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
   let ultimaPublicada = { x: 0, y: 0, z: 0, yaw: 0, act: '' }
   /** Onde a partida solo estava antes de entrar numa sala de outra semente. */
   let voltaParaSolo = null
+  let geracao = 0
   /** Última posição vista de cada remoto, pra saber quanto ele nadou desde então. */
   const nadoRemoto = new Map()
   /**
@@ -140,7 +141,10 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
   // ── Lobby ─────────────────────────────────────────────────────────────────
   function openLobby() {
     mp.error = ''
-    mp.mode = mp.active ? 'connected' : 'menu'
+    // A troca de mundo já suspende o autosave, mas a presença pode estar pendente.
+    if (mp.mode !== 'creating' && mp.mode !== 'joining') {
+      mp.mode = mp.active ? 'connected' : 'menu'
+    }
     lobbyOpen.value = true
     ui.paused.value = false
     ui.sairDoPonteiro()
@@ -182,6 +186,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
 
   // ── Entrar e sair ─────────────────────────────────────────────────────────
   async function hostRoom() {
+    const ciclo = geracao
     mp.mode = 'creating'
     mp.error = ''
     try {
@@ -195,6 +200,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
         mobilia: sessao.mobiliaSerializada(),
         mode: sessao.modo(),
       })
+      if (geracao !== ciclo) return
       lembrarQuemSou(quem ?? R.eu?.())
       semConta.value = false
       mp.code = code
@@ -202,9 +208,9 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
       mp.isHost = true
       mp.hostUid = meuUid()
       await makeQr(joinUrl)
-      await enterMultiplayer(sessao.semente(), true)
-      mp.mode = 'connected'
+      if (geracao === ciclo) await enterMultiplayer(sessao.semente(), true)
     } catch (err) {
+      if (geracao !== ciclo) return
       mp.mode = 'menu'
       // Sem conta não há sala: quem recusa é o host, e o aviso é o de sempre.
       if (recusouPorConta(err)) {
@@ -218,6 +224,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
   }
 
   async function joinByCode(preset) {
+    const ciclo = geracao
     const code = String(preset || mp.codeInput || '')
       .trim()
       .toUpperCase()
@@ -229,6 +236,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
     mp.error = ''
     try {
       const meta = await R.getRoomMeta(code)
+      if (geracao !== ciclo) return
       if (!meta) {
         mp.error = 'codeNotFound'
         mp.mode = 'menu'
@@ -242,9 +250,9 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
       mp.hostUid = meta.host
       mp.isHost = meta.host === meuUid()
       await makeQr(mp.joinUrl)
-      await enterMultiplayer(meta.seed, mp.isHost)
-      mp.mode = 'connected'
+      if (geracao === ciclo) await enterMultiplayer(meta.seed, mp.isHost)
     } catch (err) {
+      if (geracao !== ciclo) return
       mp.mode = 'menu'
       if (recusouPorConta(err)) {
         semConta.value = true
@@ -257,7 +265,9 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
   }
 
   async function enterMultiplayer(roomSeed, asHost) {
+    const ciclo = geracao
     await sessao.guardar()
+    if (geracao !== ciclo) return
     // ⚠️ A SESSÃO INTEIRA, NÃO DOIS NÚMEROS (RC-03). Isto era
     // `{ semente, instante }`, e o resto — inventário, vida, posição, edições,
     // mobília, criaturas — simplesmente não voltava. O porquê está em
@@ -270,7 +280,20 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
     mp.players = 1
     chatLog.value = []
 
-    await apresentar()
+    // O mundo já mudou e o autosave solo está suspenso. Só a confirmação
+    // permite assinar a sala. Na recusa, devolve o retrato antes de outra tentativa.
+    try {
+      await apresentar()
+    } catch (erro) {
+      if (geracao !== ciclo) return
+      try {
+        R.descartarEntrada?.(mp.code)
+      } finally {
+        voltarAoSolo(true)
+      }
+      throw erro
+    }
+    if (geracao !== ciclo) return
 
     assinaturas.push(R.subscribePlayers(mp.code, onRemotePlayers))
     assinaturas.push(R.subscribeMeta(mp.code, aoMudarMeta))
@@ -290,6 +313,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
     blockSync.setCenter(cx, cz)
 
     assumirPapel(asHost)
+    mp.mode = 'connected'
   }
 
   /** Escreve a presença inteira e (re)arma o `onDisconnect` do jogador. */
@@ -502,7 +526,12 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
         uid: meuUid(),
         fecharSala: estavaAtivo && mp.isHost && mp.players === 1,
       })
-    mp.active = false
+    voltarAoSolo(false)
+  }
+
+  function voltarAoSolo(manterLobby) {
+    const estavaAtivo = mp.active
+    euNaSala.value = null
     mp.mode = 'menu'
     mp.code = ''
     mp.joinUrl = ''
@@ -517,7 +546,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
     viuAnfitriao = false
     reivindicando = false
     fechamentoArmado = false
-    lobbyOpen.value = false
+    if (!manterLobby) lobbyOpen.value = false
     lobbyPlayers.value = []
     chatLog.value = []
     chuvaAdotada = null
@@ -530,6 +559,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
     // isso por cima do save solo. Semente igual não é sessão igual.
     if (estavaAtivo && voltaParaSolo) sessao.restaurarSolo(voltaParaSolo)
     voltaParaSolo = null
+    mp.active = false
   }
 
   // ── Remotos ───────────────────────────────────────────────────────────────
@@ -673,6 +703,7 @@ export function useRoqueCraftMultijogador({ identidade = {}, sessao, ui, rede })
    * recebendo e escrevendo num jogo que já não existe.
    */
   function encerrar() {
+    geracao++
     assinaturas.forEach((u) => u?.())
     assinaturas = []
     assinaturasDoPapel.forEach((u) => u?.())

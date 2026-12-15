@@ -249,8 +249,6 @@ vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
 vProf = aWind * uProfMax;
 `
 
-const VERT_WIND = /* glsl */ `
-#include <begin_vertex>
 // DESLOCAMENTO DE VÉRTICE na superfície da água. Antes só o normal ondulava, e
 // água que não SOBE não é água - é um decalque azul (relato do founder,
 // 2026-08-20).
@@ -264,13 +262,7 @@ const VERT_WIND = /* glsl */ `
 // WATER_DROP exatamente os vértices do topo do bloco, então eles são os únicos
 // da água que caem em fract(y) == 1 - WATER_DROP. O fundo da lateral fica em
 // fract(y) == 0 e não se mexe, que é o certo - ele encosta na água de baixo.
-bool rcEhAgua = uWaterFx > 0.5 && abs(aLayer - uWaterLayer) < 0.5;
-if (rcEhAgua) {
-  vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
-  if (abs(fract(wp.y) - (1.0 - uWaterDrop)) < 0.03) {
-    transformed.y += rcAltura(wp.xz, uTime);
-  }
-}
+//
 // ── AS FAÍSCAS DA TOCHA ─────────────────────────────────────────────────────
 //
 // "Precisamos que a chama tenha particulas e movimento simulando fogo real" —
@@ -290,6 +282,15 @@ if (rcEhAgua) {
 // A fase leva a posição do bloco junto: sem ela, um corredor de tochas cospe
 // faísca no mesmo instante e o corredor inteiro pisca — que é pior que não ter
 // faísca.
+const VERT_WIND = /* glsl */ `
+#include <begin_vertex>
+bool rcEhAgua = uWaterFx > 0.5 && abs(aLayer - uWaterLayer) < 0.5;
+if (rcEhAgua) {
+  vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
+  if (abs(fract(wp.y) - (1.0 - uWaterDrop)) < 0.03) {
+    transformed.y += rcAltura(wp.xz, uTime);
+  }
+}
 bool rcEhChama = uChamaLayer >= 0.0 && abs(aLayer - uChamaLayer) < 0.5;
 bool rcEhFaisca = rcEhChama && aWind > 0.0;
 vFaisca = -1.0;

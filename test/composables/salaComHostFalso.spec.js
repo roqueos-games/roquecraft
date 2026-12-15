@@ -109,6 +109,28 @@ describe('o multijogador sobre a sala ao vivo do host', () => {
     expect(mj.mp.joinUrl).toContain(mj.mp.code)
   })
 
+  it('a presença recusada libera só a janela e a nova tentativa entra pelo host de novo', async () => {
+    const { host, mj, regra, pedidos } = montar({ uid: 'z' })
+    host.disparar('salaAoVivo', {
+      acao: 'criar',
+      codigo: 'SALA1',
+      uid: 'a',
+      meta: { seed: 999, mode: 'survival' },
+    })
+    regra.atual = ({ caminho }) => caminho === 'players/z'
+    await mj.joinByCode('SALA1')
+    expect(mj.mp.active).toBe(false)
+    expect(pedidos('sair')).toHaveLength(1)
+    expect(pedidos('apagar')).toHaveLength(0)
+    expect(host.arvoreDaSala('SALA1').meta.host).toBe('a')
+    regra.atual = null
+    await mj.joinByCode('SALA1')
+    expect(pedidos('entrar')).toHaveLength(2)
+    expect(mj.mp.mode).toBe('connected')
+    expect(host.arvoreDaSala('SALA1').players.z).toBeTruthy()
+    await mj.leaveMultiplayer()
+  })
+
   it('o outro jogador que entra aparece no lobby; o que cai some', async () => {
     const { host, mj } = montar()
     await mj.hostRoom()
