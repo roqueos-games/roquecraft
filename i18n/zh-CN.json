@@ -104,6 +104,7 @@
     "spawn": "正在寻找安全的位置..."
   },
   "error": {
+    "spawn": "地形加载超时。",
     "title": "RoqueCraft 无法启动",
     "retry": "重试",
     "context": "GPU 中断了游戏。请关闭其他 3D 窗口后重试。",
@@ -170,6 +171,7 @@
     "quality": "画质",
     "quality_low": "低",
     "quality_medium": "中",
+    "efeitosAdaptativos": "自动调整特效以保持流畅",
     "quality_high": "高",
     "quality_ultra": "极致",
     "fov": "视场角",

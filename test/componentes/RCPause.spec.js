@@ -58,3 +58,17 @@ describe('RCPause', () => {
     expect(w.text()).not.toContain('roqueCraft.fim.venceu')
   })
 })
+
+it('liga o ajuste de efeitos sem mudar o perfil escolhido', async () => {
+  const w = montar({ settings: { quality: 'medium', sensitivity: 1, music: 0.5 } })
+  await w
+    .findAll('button')
+    .find((b) => b.text().includes('roqueCraft.pause.settings'))
+    .trigger('click')
+  const campo = w.findAll('label').find((l) => l.text().includes('settings.efeitosAdaptativos'))
+  await campo.get('input').setValue(true)
+  expect(w.emitted('settings').at(-1)[0]).toMatchObject({
+    efeitosAdaptativos: true,
+    quality: 'medium',
+  })
+})

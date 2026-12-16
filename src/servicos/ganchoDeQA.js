@@ -307,6 +307,8 @@ export function montarGanchoDeQA(ctx) {
     get debug() {
       if (!V.engine) return null
       return {
+        quadros: ctx.ritmo?.resumo(),
+        execucao: ctx.perfilQA?.resumo(),
         fog: {
           near: V.engine.scene.fog?.near,
           far: V.engine.scene.fog?.far,

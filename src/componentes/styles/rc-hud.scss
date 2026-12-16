@@ -26,7 +26,8 @@
   inset: 0;
   pointer-events: none;
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  color: var(--ros-text-100, rgb(255, 255, 255));
+  color: var(--rc-texto);
+  container: visor / inline-size;
   text-shadow: 0 1px 3px rgba(var(--ros-black-rgb, 0, 0, 0), 0.85);
 
   &__top {
@@ -36,7 +37,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--ros-space-2, 8px);
-    max-width: calc(100% - var(--ros-space-6, 24px));
+    max-width: calc(100% - 184px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 
   // ⚠️ CHIP SEM RAIO E SEM BLUR. Eram 6px de canto e `blur(6px)`: as duas
@@ -60,7 +61,8 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 46vw;
+    max-width: 100%;
+    box-sizing: border-box;
 
     &--mp {
       pointer-events: auto;
@@ -69,7 +71,7 @@
       color: var(--rc-texto);
     }
     &--stats {
-      opacity: 0.75;
+      font-variant-numeric: tabular-nums;
     }
   }
 
@@ -79,14 +81,23 @@
     transform: translateX(-50%);
     bottom: calc(84px + env(safe-area-inset-bottom));
     display: flex;
-    flex-direction: column;
-    gap: 3px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px 12px;
+    width: min(340px, 96%);
+    padding-block: 3px;
+    background: var(--rc-hud-bg-10);
     align-items: center;
   }
 
   &__bar {
     display: flex;
     gap: 2px;
+
+    &--armadura,
+    &--air {
+      order: 1;
+    }
   }
 
   &__pip {
@@ -94,7 +105,6 @@
     height: 12px;
     background-repeat: no-repeat;
     background-size: contain;
-    filter: drop-shadow(0 1px 2px rgba(var(--ros-black-rgb, 0, 0, 0), 0.7));
 
     &--heart {
       // coração desenhado em CSS (sem asset, sem risco de IP)
@@ -185,11 +195,12 @@
     transition: width var(--ros-duration-fast, 150ms) linear;
   }
   &__xp-level {
-    position: absolute;
+    padding-inline: 4px;
+    background: var(--rc-recuo);
+    line-height: 1;
     font-size: var(--ros-text-sm, 12px);
     font-weight: var(--ros-font-bold, 700);
     color: var(--rc-grama);
-    top: -16px;
   }
 
   // A hotbar é a MOLDURA e os slots são os buracos nela. Canto duro, bisel
@@ -202,6 +213,8 @@
     display: flex;
     gap: 3px;
     padding: 3px;
+    box-sizing: border-box;
+    width: min(448px, 100% - 8px - env(safe-area-inset-left) - env(safe-area-inset-right));
     border-radius: 0;
     background: var(--rc-hud-bg-10);
     border: 2px solid var(--rc-linha);
@@ -218,7 +231,10 @@
   // contrário, e por isso os nove slots pareciam nove botões iguais.
   &__slot {
     position: relative;
-    width: 46px;
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--rc-texto);
+    font-family: inherit;
     height: 46px;
     border: 2px solid var(--rc-linha);
     border-radius: 0;
@@ -240,6 +256,7 @@
     // mesma diferença que o jogador vê entre um bloco no chão e um na mão.
     &.is-selected {
       background: var(--rc-painel-alto);
+      border-color: var(--rc-grama);
       transform: translateY(-3px);
       box-shadow:
         inset 0 2px 0 var(--rc-luz-forte),
@@ -255,8 +272,10 @@
     }
 
     img {
-      width: 34px;
-      height: 34px;
+      width: min(34px, 100%);
+      height: auto;
+      aspect-ratio: 1;
+      object-fit: contain;
       image-rendering: pixelated;
       pointer-events: none;
     }
@@ -264,17 +283,27 @@
 
   &__slot-count {
     position: absolute;
-    right: 3px;
-    bottom: 1px;
+    right: 0;
+    bottom: 0;
+    line-height: 1.1;
+    background: var(--rc-hud-bg-1);
+    padding-inline: 2px;
     font-size: var(--ros-text-sm, 12px);
     font-weight: var(--ros-font-bold, 700);
   }
   &__slot-key {
     position: absolute;
-    left: 3px;
-    top: 1px;
+    left: 0;
+    top: 0;
+    line-height: 1.1;
+    padding-inline: 2px;
+    background: var(--rc-hud-bg-1);
     font-size: var(--ros-text-xs, 10px);
-    opacity: 0.55;
+    text-shadow: 0 1px 2px var(--rc-recuo);
+  }
+  &__slot-splash ~ &__slot-key {
+    left: auto;
+    right: 0;
   }
   &__slot-dur {
     position: absolute;
@@ -297,30 +326,21 @@
     }
   }
 
-  &__item-toast {
+  &__avisos {
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
     bottom: calc(140px + env(safe-area-inset-bottom));
-    padding: 5px 14px;
-    border-radius: 0;
-    background: var(--rc-hud-bg-14);
-    border: 1px solid var(--rc-linha);
-    box-shadow:
-      inset 0 1px 0 var(--rc-luz),
-      inset 0 -1px 0 var(--rc-sombra);
-    font-size: var(--ros-text-md, 14px);
-    font-weight: var(--ros-font-semibold, 600);
+    width: min(92%, 40ch);
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
-  // Mesmo desenho do recado de item, mais alto na tela: os dois podem coincidir
-  // no tempo (trocar de slot no mesmo segundo em que a cama responde) e
-  // empilhados eles se leem; sobrepostos, nenhum dos dois se lê.
+  &__item-toast,
   &__bed-toast {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(184px + env(safe-area-inset-bottom));
     padding: 5px 14px;
     background: var(--rc-hud-bg-14);
     border: 1px solid var(--rc-linha);
@@ -332,34 +352,94 @@
   }
 
   &--mobile {
-    // ⚠️ 40 DE LARGURA, 44 DE ALTURA. O piso de alvo de toque é 44px, e a
-    // largura não alcança: nove slots a 44 dariam 396px numa tela de 390. As
-    // saídas seriam esconder slot ou fazer a barra rolar, e as duas custam mais
-    // do que 4px de largura. A ALTURA não tem essa desculpa — sobra tela
-    // vertical — então ela vai pros 44 e o alvo fica conforme no eixo que dá.
+    // São até cinco ações (criativo em rede), cada uma de 44px com 8px de vão.
+    .rc-hud__top {
+      max-width: calc(100% - 284px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    }
+    .rc-hud__chip--mp {
+      min-height: var(--rc-toque);
+    }
     .rc-hud__slot {
-      width: 40px;
-      height: 44px;
-      img {
-        width: 29px;
-        height: 29px;
-      }
+      height: var(--rc-toque);
+    }
+    .rc-hud__slot-key {
+      display: none;
+    }
+    // O controle de direção e as ações terminam a 96px da base. Reservar
+    // espaço para os quatro indicadores mesmo de armadura embaixo d'água.
+    .rc-hud__hotbar {
+      bottom: calc(4px + env(safe-area-inset-bottom));
+    }
+    .rc-hud__xp {
+      bottom: calc(60px + env(safe-area-inset-bottom));
+    }
+    .rc-hud__xp-track {
+      height: 4px;
+    }
+    .rc-hud__xp-level {
+      font-size: 10px;
     }
     .rc-hud__vitals {
-      bottom: calc(76px + env(safe-area-inset-bottom));
+      bottom: calc(70px + env(safe-area-inset-bottom));
+      width: min(268px, 96%);
+      gap: 2px 8px;
+      padding-block: 2px;
     }
-    // Os tres botoes do RCMobile ancoram na direita do MESMO topo. Sem reservar
-    // a faixa deles, o chip de bioma passava POR BAIXO do botao e o nome saia
-    // cortado em "ns" (QA mobile de 2026-08-19).
+    .rc-hud__pip {
+      width: 10px;
+      height: 9px;
+    }
+  }
+
+  @container visor (max-width: 600px) {
+    &--mobile .rc-hud__avisos {
+      bottom: calc(228px + env(safe-area-inset-bottom));
+      font-size: var(--ros-text-sm, 12px);
+    }
+    &--mobile .rc-hud__item-toast,
+    &--mobile .rc-hud__bed-toast {
+      font-size: inherit;
+    }
+  }
+
+  @container visor (max-width: 480px) {
+    .rc-hud__hotbar {
+      gap: 1px;
+    }
+    .rc-hud__bar {
+      gap: 1px;
+    }
+    .rc-hud__pip {
+      width: 10px;
+    }
     .rc-hud__top {
-      max-width: calc(100% - 150px - env(safe-area-inset-right));
+      max-width: calc(100% - 150px - env(safe-area-inset-left) - env(safe-area-inset-right));
+      gap: 4px;
+    }
+    &--mobile .rc-hud__top {
+      top: calc(64px + var(--ros-jogo-safe-top, env(safe-area-inset-top)));
+    }
+    .rc-hud__chip {
+      font-size: 11px;
+      padding: 4px 5px;
     }
   }
 }
 
-.rc-fade-enter-active,
-.rc-fade-leave-active {
-  transition: opacity var(--ros-duration-normal, 250ms);
+@media (prefers-reduced-motion: reduce) {
+  .rc-hud__slot,
+  .rc-hud__xp-fill,
+  .rc-fade-enter-active,
+  .rc-fade-leave-active {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rc-fade-enter-active,
+  .rc-fade-leave-active {
+    transition: opacity var(--ros-duration-normal, 250ms);
+  }
 }
 .rc-fade-enter-from,
 .rc-fade-leave-to {

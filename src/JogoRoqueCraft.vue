@@ -67,9 +67,11 @@
         class="ros-roquecraft__play"
         @click="requestLock"
       >
-        <RCIcon nome="play" :size="34" />
-        <strong>{{ t('roqueCraft.clickToPlay') }}</strong>
-        <span>{{ t('roqueCraft.controlsHint') }}</span>
+        <span class="ros-roquecraft__convite">
+          <RCIcon nome="play" :size="30" />
+          <strong>{{ t('roqueCraft.clickToPlay') }}</strong>
+          <span>{{ t('roqueCraft.controlsHint') }}</span>
+        </span>
       </button>
 
       <!-- HUD some na tela inicial: vida, fome e hotbar por cima do menu
@@ -81,6 +83,7 @@
         :is-night-now="nightNow"
         :biome-label="biomeLabel"
         :fps="fps"
+        :desempenho="desempenho"
         :chunks="loadedChunks"
         :show-stats="settings.showStats"
         v-model:minimapa="settings.minimapa"
@@ -246,6 +249,10 @@ import { useRoqueCraftCorpo } from './composables/useRoqueCraftCorpo.js'
 import { useRoqueCraftPainel } from './composables/useRoqueCraftPainel.js'
 import { blockTintColor } from './servicos/aparencia.js'
 import { aplicarAjustes } from './servicos/ajustes.js'
+import { prepararRevelacao } from './servicos/revelacaoInicial.js'
+import { criarAjusteDeEfeitos } from './servicos/efeitosAdaptativos.js'
+import { criarPerfilDeExecucao } from './servicos/perfilDeExecucao.js'
+import { criarRitmoDeQuadros } from './servicos/ritmoDeQuadros.js'
 import { montarGanchoDeQA } from './servicos/ganchoDeQA.js'
 import { momentoAgora } from './servicos/trilha.js'
 import { estadoInicial } from './servicos/estadoInicial.js'
@@ -440,6 +447,7 @@ const settings = reactive({
   // Balanço de câmera ligado por padrão, mas desligável: ele provoca enjoo em
   // parte das pessoas, e efeito de imersão que passa mal não é opcional de luxo.
   viewBob: true,
+  efeitosAdaptativos: false,
   showStats: false,
   sound: true,
   // Trilha separada do resto: quem joga com podcast no fone quer o som do jogo
@@ -542,7 +550,26 @@ let entities = null
 let textures = null
 let rafId = null
 let cancelled = false
-let lastTime = 0
+const ajustarEfeitos = criarAjusteDeEfeitos()
+const medirQA = emModoE2E()
+const perfilQA = medirQA ? criarPerfilDeExecucao() : null
+const ritmo = criarRitmoDeQuadros(medirQA)
+const desempenho = ref(null)
+let monitor = null
+let ultimoResumo = 0
+function reiniciarMedicao() {
+  ritmo.reiniciar()
+  monitor?.reiniciar()
+  desempenho.value = null
+  ultimoResumo = 0
+}
+watch(
+  () => settings.showStats,
+  (ativo) => {
+    monitor = ativo ? criarRitmoDeQuadros(true, 180) : null
+    desempenho.value = null
+  },
+)
 let resizeObs = null
 let pararDeOuvirConta = null
 let noiseCtx = null
@@ -788,7 +815,13 @@ function aplicarEstadoDoSave(i, cru) {
   if (i.survival) Object.assign(survival, i.survival)
 }
 
+let entradaConcluida = false
+let revelacaoInicial = null
+onBeforeUnmount(() => revelacaoInicial?.encerrar())
+
 async function boot() {
+  perfilQA?.iniciar()
+  entradaConcluida = false
   loading.value = true
   fatalError.value = ''
   bootPct.value = 5
@@ -801,7 +834,9 @@ async function boot() {
     ehE2E: emModoE2E(),
     ler: loadRoqueCraft,
   })
+  if (cancelled) return
   const saved = carga.salvo
+  perfilQA?.marco('save')
   estadoDaCarga.value = carga.estado
   avisarDaCarga(carga, t, props.host.avisar)
   const inicio = estadoInicial({
@@ -846,8 +881,16 @@ async function boot() {
       bootMsg.value = t(msg)
     },
   })
+  if (cancelled) {
+    cena.entities.dispose()
+    cena.engine.dispose()
+    soltarContextoWebGL(cena.engine.renderer)
+    cena.audio?.dispose()
+    return
+  }
   textures = cena.textures
   engine = cena.engine
+  perfilQA?.marco('motor')
   audio = cena.audio
   entities = cena.entities
   packInfo.value = cena.pack
@@ -856,7 +899,8 @@ async function boot() {
   //
   // Que camada é o topo do cubo, quem empresta ícone a quem, e o fato de as
   // duas metades caírem SOZINHAS moram em `icones.js`, com teste.
-  icons.value = await montarIconesDoJogo(textures.manifest, (metade, err) =>
+  // A geração do terreno pode começar enquanto as imagens decodificam.
+  const icones = montarIconesDoJogo(textures.manifest, (metade, err) =>
     console.warn(`[RoqueCraft] ícones de ${metade} não geraram:`, err?.message),
   )
 
@@ -866,9 +910,14 @@ async function boot() {
   world = createWorldClient({
     seed: seed.value,
     renderDistance: settings.renderDistance,
-    onMesh: (m) => engine?.setSection(m.cx, m.sy, m.cz, m),
+    onReady: () => perfilQA?.marco('pipelinePronto'),
+    onMesh: (m) => {
+      perfilQA?.malha(m)
+      engine?.setSection(m.cx, m.sy, m.cz, m)
+    },
     onUnload: (cx, cz) => engine?.removeChunk(cx, cz),
     onChunk: () => {
+      perfilQA?.marco('primeiroChunk')
       loadedChunks.value = world.loadedCount
     },
   })
@@ -892,13 +941,17 @@ async function boot() {
   // 7. espera o chunk do spawn antes de soltar o jogador (senão ele cai no vazio)
   bootPct.value = 85
   bootMsg.value = t('roqueCraft.boot.spawn')
-  await waitForSpawnChunk()
+  const [chegou, atlas] = await Promise.all([waitForSpawnChunk(), icones])
+  if (cancelled) return
+  if (!chegou) throw new Error(t('roqueCraft.error.spawn'))
+  icons.value = atlas
   // `landingSpot` procura de CIMA pra baixo a partir do topo real. `safeSpawn`
   // varre de baixo pra cima e, numa coluna com caverna, devolve a bolha de ar
   // subterrânea - o jogador nascia dentro do morro. A política toda mora em
   // `chaoParaNascer` (ver o comentário lá; ela é a razão de este trecho ser uma
   // linha).
   const { safe } = chaoParaNascer()
+  perfilQA?.marco('colisao')
   if (safe) {
     player.x = safe.x
     player.y = safe.y
@@ -912,13 +965,23 @@ async function boot() {
   hasSave.value = inicio.temSave
   saveDay.value = inicio.dia
 
-  bootPct.value = 100
-  loading.value = false
+  bootPct.value = 95
+  if (engine.sectionMeshes) revelacaoInicial = prepararRevelacao(engine.sectionMeshes, player)
   // E2E entra direto no jogo: o harness fotografa o mundo, não a porta.
   if (emModoE2E() && !estadoE2E('roquecraftMenu')) menuOpen.value = false
   else enterMenu()
-  lastTime = performance.now()
+  ritmo.reiniciar()
   rafId = requestAnimationFrame(frame)
+  if (revelacaoInicial) {
+    await revelacaoInicial.pronta
+    revelacaoInicial = null
+    if (cancelled) return
+    ritmo.reiniciar()
+  }
+  bootPct.value = 100
+  entradaConcluida = true
+  perfilQA?.marco('revelado')
+  loading.value = false
 }
 
 // ── A abertura ──────────────────────────────────────────────────────────────
@@ -976,15 +1039,39 @@ function openSettingsFromMenu() {
   paused.value = true
 }
 
-async function retryBoot() {
-  teardownGame()
-  cancelled = false
+let conviteVerificado = false
+async function abrirPartida() {
   try {
     await boot()
+    if (cancelled) return
     installE2EHook()
+    if (conviteVerificado) return
+    conviteVerificado = true
+    // O convite (link ou QR) com que esta janela foi aberta. Antes vinha pela
+    // prop `joinCode`; agora o host guarda, e ele é lido UMA vez, ao abrir: um
+    // segundo convite com a janela já aberta não chega (limitação aceita, ver o
+    // README).
+    const convite = props.host.salaAoVivo.conviteRecebido()
+    if (convite) {
+      mp.codeInput = convite
+      openLobby()
+      joinByCode(convite)
+    }
   } catch (err) {
-    fail(err)
+    if (!cancelled) fail(err)
   }
+}
+
+async function retryBoot() {
+  desmontarGancho?.()
+  desmontarGancho = null
+  teardownGame()
+  climaDoJogo.encerrar()
+  audio?.dispose()
+  audio = null
+  cancelled = false
+  ouvirPrimeiroGesto()
+  await abrirPartida()
 }
 
 function fail(err) {
@@ -1064,15 +1151,18 @@ const jogoAtivo = () => !paramOMundo.value && !survival.dead
 function frame(now) {
   if (cancelled) return
   rafId = requestAnimationFrame(frame)
-  const dt = Math.min(0.1, (now - lastTime) / 1000 || 0)
-  lastTime = now
+  const medirQuadros = medirQA || monitor !== null
+  const inicio = medirQuadros ? performance.now() : 0
+  perfilQA?.quadro(inicio)
+  const intervalo = ritmo.avancar(now)
+  const dt = Math.min(0.1, intervalo / 1000)
   // ⚠️ SEM MOTOR, SEM QUADRO. `refazerMotor` descarta o motor e ESPERA o novo;
   // entre um e outro este laço chamava o renderer descartado, que subia textura
   // de novo num contexto que o motor seguinte herda — é o `glTexStorage2D:
   // Texture is immutable` que a sonda `console-limpo` contou (9 em 4 trocas).
   if (!engine || !entities) return
 
-  painel.contarQuadro(dt)
+  if (intervalo > 0) painel.contarQuadro(intervalo / 1000)
 
   if (menuOpen.value) {
     // O relógio anda mais devagar na porta: a tela inicial não é pra ver o dia
@@ -1092,6 +1182,7 @@ function frame(now) {
     ticks = advanceTime(ticks, dt, criativo.velocidade())
     stepGame(dt, now)
   }
+  perfilQA?.etapa('simulacao')
 
   // CÂMERA NA CABEÇA, com o corpo por baixo.
   //
@@ -1116,6 +1207,7 @@ function frame(now) {
   // A escrita no objeto do three (e o portão de `updateProjectionMatrix`) mora
   // em `assentarCamera`. Aqui fica só quem é o motor e quem é o olhar.
   assentarCamera(engine.camera, pose, yaw, pitch, aplicarNaCamera)
+  perfilQA?.etapa('camera')
 
   // ── A TRILHA SEGUE O MOMENTO, NÃO O RELÓGIO ──────────────────────────────
   //
@@ -1124,9 +1216,15 @@ function frame(now) {
   // morrer manda em tudo, perigo manda no horário, e o horário é o resto.
   audio?.setMomento(momentoDaTrilha())
   audio?.stepMusica(dt)
+  perfilQA?.etapa('audio')
 
   climaDoJogo.passoPorQuadro(now / 1000)
   engine.updateEnvironment(ticks, now / 1000, {
+    economia: ajustarEfeitos(
+      intervalo,
+      settings.efeitosAdaptativos,
+      jogoAtivo() && !menuOpen.value && !loading.value,
+    ),
     underwater: underwater.value,
     // Quantos blocos de água há ACIMA DO OLHO. Não é a profundidade da coluna
     // nem a altura do jogador: é a espessura de água entre a superfície e a
@@ -1135,22 +1233,28 @@ function frame(now) {
     // se estivesse no fundo.
     profundidade: profundidadeDoOlho(),
     // Por que o engine precisa saber se o olho vê o céu está no parâmetro dele.
-    // O que é DAQUI: vem do cache de 4×/s e não do quadro — `skyExposed` varre a
-    // coluna até o topo do mundo, e a rampa de 0,8 s da cortina engole os 250 ms.
+    // A rampa de 0,8 s da cortina suaviza a amostragem do topo a cada 250 ms.
     ceuAberto: ceuSobreOOlho.value,
     dimensao: world.dimensao,
     renderDistance: settings.renderDistance,
   })
+  perfilQA?.etapa('ambiente')
   entities.stepParticles(dt)
+  perfilQA?.etapa('particulas')
   paisagem.passo(dt)
-  entities.syncMobs(entidades.mobs(), dt)
+  perfilQA?.etapa('paisagem')
+  entities.syncMobs(entidades.mobs(), dt, engine.camera.position)
+  perfilQA?.etapa('mobs')
   entities.syncDrops(entidades.drops(), dt, now / 1000)
+  perfilQA?.etapa('itens')
   entities.syncFlechas(entidades.flechas())
+  perfilQA?.etapa('flechas')
   // `qaJogadores` so e preenchido pelo hook de E2E (inerte em producao): permite
   // fotografar avatares remotos - skin, animacao de andar, animacao de golpe -
   // sem subir uma segunda sessao de verdade so pra tirar um print.
   if (mp.active || qaJogadores)
     entities.syncPlayers(qaJogadores || lobbyPlayers.value.filter((p) => p.uid !== myUid.value), dt)
+  perfilQA?.etapa('jogadores')
 
   // MÃO: balanço enquanto minera, bob de caminhada, e some quando tem UI por
   // cima (menu, inventário, pausa) - senão ela fica flutuando atrás do modal.
@@ -1163,11 +1267,29 @@ function frame(now) {
   vm.update(dt, { moving: caminhada.intensidade > 0.35 })
 
   mira.atualizarDestaque()
-  engine.render()
+  perfilQA?.etapa('maoEMira')
+  engine.render(perfilQA)
+  perfilQA?.marco('primeiroDesenho')
+  if (perfilQA && !loading.value && jogoAtivo() && (pointerLocked.value || isMobile.value)) {
+    perfilQA.marco('controle')
+  }
+  revelacaoInicial?.desenhou(now)
 
   // O painel (posicao, relogio, bioma, chunks, ouvinte) anda a 4 Hz dentro de
   // `useRoqueCraftPainel`, que e dono da cadencia e dos refs.
   painel.atualizarPainel(dt)
+  perfilQA?.etapa('painel')
+  if (medirQuadros) {
+    const cpu = performance.now() - inicio
+    if (medirQA) ritmo.registrar(intervalo, cpu)
+    if (monitor && !loading.value && !menuOpen.value) {
+      monitor.registrar(intervalo, cpu)
+      if (now - ultimoResumo >= 1000) {
+        ultimoResumo = now
+        desempenho.value = monitor.resumo()
+      }
+    }
+  }
 }
 
 // ── LEITO DE AMBIENTE ───────────────────────────────────────────────────────
@@ -1874,6 +1996,9 @@ function montarPayloadDeSave() {
   })
 }
 
+// Nunca substituir o save por uma posição provisória se a entrada for interrompida.
+const mundoPronto = () => !!world && entradaConcluida
+
 const persistencia = useRoqueCraftPersistencia({
   montarPayload: montarPayloadDeSave,
   gravar: (payload) => saveRoqueCraft(payload),
@@ -1883,8 +2008,12 @@ const persistencia = useRoqueCraftPersistencia({
   // A quinta porta (recusar gravação fora do overworld) SAIU na v10 do save: ela
   // existia porque havia um mapa de edições só, e agora há um por dimensão.
   podeGravar: () =>
-    saveDoJogo.disponivel() && !mp.active && !emModoE2E() && podeSalvar(estadoDaCarga.value),
-  podeAgendar: () => !mp.active && !emModoE2E() && podeSalvar(estadoDaCarga.value),
+    saveDoJogo.disponivel() &&
+    mundoPronto() &&
+    !mp.active &&
+    !emModoE2E() &&
+    podeSalvar(estadoDaCarga.value),
+  podeAgendar: () => mundoPronto() && !mp.active && !emModoE2E() && podeSalvar(estadoDaCarga.value),
 })
 
 function scheduleSave() {
@@ -2104,6 +2233,8 @@ const {
 let desmontarGancho = null
 function installE2EHook() {
   desmontarGancho = montarGanchoDeQA({
+    perfilQA,
+    ritmo,
     // Um acessador por `let` do componente: `vivo.engine` lê o motor de AGORA,
     // e não uma foto de quando o gancho foi instalado (o motor renasce na troca
     // de qualidade). Ver o cabeçalho de `espelho.js`.
@@ -2206,6 +2337,7 @@ function teardownGame() {
 }
 
 onMounted(async () => {
+  document.addEventListener('visibilitychange', reiniciarMedicao)
   cancelled = false
   // Os textos do jogo já chegaram: o `index.js` só monta o app com o idioma
   // carregado (antes, esta era a primeira linha do mount, fundindo os textos no
@@ -2215,22 +2347,8 @@ onMounted(async () => {
   // verdade está em `audio.js` (quem cria o contexto pede o banco); isto aqui é
   // a segunda linha de defesa.
   ouvirPrimeiroGesto()
-  try {
-    await boot()
-    installE2EHook()
-    // O convite (link ou QR) com que esta janela foi aberta. Antes vinha pela
-    // prop `joinCode`; agora o host guarda, e ele é lido UMA vez, ao abrir: um
-    // segundo convite com a janela já aberta não chega (limitação aceita, ver o
-    // README).
-    const convite = props.host.salaAoVivo.conviteRecebido()
-    if (convite) {
-      mp.codeInput = convite
-      openLobby()
-      joinByCode(convite)
-    }
-  } catch (err) {
-    fail(err)
-  }
+  await abrirPartida()
+  if (cancelled) return
 
   // Trocar de idioma com o jogo aberto é do `index.js` (ele troca
   // `estado.textos`). Trocar de CONTA também chega pelo host: quem entrou na
@@ -2290,6 +2408,12 @@ function onContextLost(e) {
 }
 
 onBeforeUnmount(() => {
+  // Fechar antes do gesto deixa os ouvintes de uso único presos à janela.
+  // Mesmo após um clique, teclado e toque podem nunca ter disparado.
+  window.removeEventListener('pointerdown', destravarAudio, true)
+  window.removeEventListener('keydown', destravarAudio, true)
+  window.removeEventListener('touchstart', destravarAudio, true)
+  document.removeEventListener('visibilitychange', reiniciarMedicao)
   if (mp.active && mp.code && myUid.value) salaDoJogo.leaveRoom({ code: mp.code, uid: myUid.value })
   persist()
   // Sai antes do `forceContextLoss` abaixo: a perda que nós mesmos pedimos não é a

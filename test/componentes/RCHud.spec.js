@@ -52,6 +52,38 @@ describe('RCHud', () => {
     expect(w.find('.rc-hud__slot-splash').attributes('aria-hidden')).toBe('true')
   })
 
+  it('anuncia a seleção corrente inclusive ao trocar para a última casa no celular', async () => {
+    const w = montar({ mobile: true, hotbar: Array(9).fill(null) })
+    const selecionadas = () => w.findAll('.rc-hud__slot[aria-pressed="true"]')
+    expect(selecionadas()).toHaveLength(1)
+    expect(selecionadas()[0].attributes('aria-label')).toContain('1:')
+    await w.setProps({ selected: 8 })
+    expect(selecionadas()).toHaveLength(1)
+    expect(selecionadas()[0].attributes('aria-label')).toContain('9:')
+  })
+
+  it('expõe a reserva de vida, fome, ar e a ação da sala com o número de jogadores', async () => {
+    const w = montar({ health: 17, hunger: 4, air: 90, mpActive: true, mpPlayers: 3 })
+    expect(w.get('.rc-hud__bar--health').attributes('aria-label')).toBe(
+      'roqueCraft.hud.health 17/20',
+    )
+    expect(w.get('.rc-hud__bar--hunger').attributes('aria-label')).toBe(
+      'roqueCraft.hud.hunger 4/20',
+    )
+    expect(w.get('.rc-hud__bar--air').attributes('aria-label')).toBe('roqueCraft.hud.air 90/300')
+    expect(w.get('.rc-hud__chip--mp').attributes('aria-label')).toBe('roqueCraft.mp.title 3')
+    await w.setProps({ air: 300 })
+    expect(w.find('.rc-hud__bar--air').exists()).toBe(false)
+  })
+
+  it('empilha os dois recados no mesmo status sem apagar um ao trocar o outro', async () => {
+    const w = montar({ mobile: true, itemToast: 'Pedra', bedToast: 'Ainda é dia' })
+    const status = w.get('[role="status"]')
+    expect(status.findAll('div').map((aviso) => aviso.text())).toEqual(['Ainda é dia', 'Pedra'])
+    await w.setProps({ itemToast: '' })
+    expect(status.text()).toBe('Ainda é dia')
+  })
+
   it('clicar num slot (mouse) seleciona', async () => {
     const w = montar()
     await w.findAll('.rc-hud__slot')[2].trigger('click')
@@ -157,4 +189,15 @@ describe('RCHud', () => {
       ['--health', '--hunger'].map((b) => w.find(`.rc-hud__bar${b}`).attributes('role')),
     ).toEqual(['img', 'img'])
   })
+})
+
+it('detalha os tempos só com estatísticas ativas e compacta no celular', async () => {
+  const w = montar({ desempenho: { p95: 33.3, cpuP95: 4.2 } })
+  expect(w.text()).not.toContain('p95')
+  await w.setProps({ showStats: true })
+  expect(w.text()).toContain('p95 33 ms')
+  expect(w.text()).toContain('CPU p95 4.2 ms')
+  await w.setProps({ mobile: true })
+  expect(w.text()).toContain('p95 33 ms')
+  expect(w.text()).not.toContain('CPU p95')
 })

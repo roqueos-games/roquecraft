@@ -3,6 +3,7 @@ import {
   BORRAO_DO_GIRO_SHADER,
   BORRAO_MAXIMO,
   DESFOQUE_CHEIO_EM,
+  DESFOQUE_MAXIMO,
   DESFOQUE_DE_PROFUNDIDADE_SHADER,
   FOCO_ATE,
   GIRO_CHEIO,
@@ -120,8 +121,9 @@ describe('as lentes', () => {
     expect(direcaoDoBorrao(0, 0)).toEqual({ x: 0, y: 0 })
   })
 
-  it('o arrasto máximo é discreto — 1,6% da tela, não um rastro de fantasma', () => {
-    expect(BORRAO_MAXIMO).toBeLessThan(0.03)
+  it('limita o arrasto a 1% e o desfoque distante a 0,3% da tela', () => {
+    expect(BORRAO_MAXIMO).toBeLessThanOrEqual(0.01)
+    expect(DESFOQUE_MAXIMO).toBeLessThanOrEqual(0.003)
     expect(BORRAO_MAXIMO).toBeGreaterThan(0.005)
     expect(TAU_BORRAO).toBeLessThan(0.2)
   })

@@ -476,7 +476,7 @@ function montarHumanoide(g, pincel, andar, bracos, tipo, oficio = null) {
   g.add(cabeca)
   const olho = pincel(0x14180f, 17)
   for (const s of [-1, 1]) {
-    g.add(box(2.6 * U, 1.4 * U, 0.06, olho, s * 1.7 * U, OMBRO + CABECA / 2 + 0.6 * U, CABECA / 2))
+    cabeca.add(box(2.6 * U, 1.4 * U, 0.06, olho, s * 1.7 * U, 0.6 * U, CABECA / 2))
   }
 
   for (const s of [-1, 1]) {
@@ -549,9 +549,10 @@ function montarHumanoide(g, pincel, andar, bracos, tipo, oficio = null) {
     // ROSTO COM RELEVO. Uma cabeça cúbica com dois olhos pretos é a mesma cara
     // do zumbi. O que dá feição é a sombra que uma saliência joga: nariz e
     // sobrancelha custam duas caixas e mudam o bicho inteiro.
-    const alturaDaCara = OMBRO + CABECA / 2
-    g.add(box(2.2 * U, 2.8 * U, 1.7 * U, cara, 0, alturaDaCara - 0.7 * U, CABECA / 2))
-    g.add(box(6.2 * U, 1 * U, 0.7 * U, pincel(d.calca, 33), 0, alturaDaCara + 1.5 * U, CABECA / 2))
+    // O olhar gira a cabeça sem girar o tronco. As feições e a aba usam
+    // o centro da cabeça como origem, assim como os olhos.
+    cabeca.add(box(2.2 * U, 2.8 * U, 1.7 * U, cara, 0, -0.7 * U, CABECA / 2))
+    cabeca.add(box(6.2 * U, 1 * U, 0.7 * U, pincel(d.calca, 33), 0, 1.5 * U, CABECA / 2))
 
     // AVENTAL: a peça que o comentário prometia. Chapa na frente do tronco, do
     // quadril ao meio do peito, mais as duas alças por cima do ombro. A alça é
@@ -584,7 +585,7 @@ function montarHumanoide(g, pincel, andar, bracos, tipo, oficio = null) {
 
     // CHAPÉU do ofício: um pouco mais largo que a cabeça, para fazer aba. É a
     // segunda leitura de ofício, e a que sobrevive quando o peito está de costas.
-    g.add(box(CABECA + 1.4 * U, 1.4 * U, CABECA + 1.4 * U, chapeuP, 0, OMBRO + CABECA + 0.2 * U, 0))
+    cabeca.add(box(CABECA + 1.4 * U, 1.4 * U, CABECA + 1.4 * U, chapeuP, 0, CABECA / 2 + 0.2 * U, 0))
 
     // BRAÇOS RECOLHIDOS. O passo escreve `rotation.x` a cada quadro, então
     // qualquer pose em x é apagada; z é livre. Puxar os braços para dentro dá a
@@ -990,7 +991,7 @@ export function createEntityLayer(scene, { shadows = true, particles = true } = 
   }
 
   // ── Criaturas ─────────────────────────────────────────────────────────────
-  function syncMobs(list, dt) {
+  function syncMobs(list, dt, olho) {
     const seen = new Set()
     for (const m of list) {
       seen.add(m.id)
@@ -1036,33 +1037,6 @@ export function createEntityLayer(scene, { shadows = true, particles = true } = 
       // usa.
       const vel = Math.hypot(e.group.position.x - ax, e.group.position.z - az) / Math.max(dt, 1e-4)
       e.passo += Math.min(vel, 6) * dt * 3.4
-      const amp = Math.min(1, vel / 1.6)
-      for (const p of e.group.userData.andar || []) {
-        p.mesh.rotation[p.eixo] = Math.sin(e.passo * 2 + p.fase) * p.amp * amp
-      }
-      // ── NADO ────────────────────────────────────────────────────────────
-      //
-      // O relógio vem do MOB (`faseNado`, avançado em `nado.js`) e não daqui.
-      // Animação amarrada ao relógio de desenho acelera quando o jogo engasga,
-      // e um cardume inteiro acelerando junto é a coisa mais fácil de notar
-      // numa queda de quadro.
-      //
-      // A onda percorre o corpo: cada peça entra com a SUA fase, e é o atraso
-      // entre elas que faz a cauda parecer empurrar água em vez de abanar.
-      const fase = m.faseNado || 0
-      for (const n of e.group.userData.nado || []) {
-        n.mesh.rotation[n.eixo] = Math.sin(fase + n.fase) * n.amp
-      }
-      // O PULSO de lula e polvo: os braços abrem e fecham RADIALMENTE, e por
-      // isso o que muda é a posição, não a rotação. Girar os braços em torno do
-      // próprio eixo não abriria nada — eles são simétricos.
-      for (const q of e.group.userData.pulsos || []) {
-        const abre = 0.72 + 0.28 * Math.sin(fase * 1.3 + q.fase)
-        q.mesh.position.x = q.dirX * q.raio * abre
-        q.mesh.position.z = q.dirZ * q.raio * abre
-        q.mesh.rotation.x = q.dirZ * (abre - 1) * 1.6
-        q.mesh.rotation.z = -q.dirX * (abre - 1) * 1.6
-      }
       // INCLINAÇÃO. Peixe que sobe aponta o nariz pra cima; sem isto ele sobe
       // deitado, como um elevador com olhos. Só a vida marinha tem: bicho de
       // terra não inclina, e aplicar em todos deixaria a vaca torta em ladeira.
@@ -1070,10 +1044,43 @@ export function createEntityLayer(scene, { shadows = true, particles = true } = 
         e.group.rotation.x = girarPara(e.group.rotation.x, -m.pitch, dt * 6)
       }
 
-      // Respiro / asa: roda mesmo parado, senão bicho ocioso vira estátua.
+      // Posição, orientação, passada e sinais de dano continuam a cada quadro.
+      // Só a pose das articulações distantes pode ser reaproveitada por 50 ms.
       e.ocio = (e.ocio || 0) + dt
-      for (const o of e.group.userData.ocioso || []) {
-        o.mesh.rotation[o.eixo] = (o.base || 0) + Math.sin(e.ocio * o.freq + o.fase) * o.amp
+      const longe = olho && (m.x - olho.x) ** 2 + (m.z - olho.z) ** 2 > 48 * 48
+      if (!longe || e.proximaPose === undefined || e.ocio >= e.proximaPose) {
+        e.proximaPose = e.ocio + 0.05
+        const amp = Math.min(1, vel / 1.6)
+        for (const p of e.group.userData.andar || []) {
+          p.mesh.rotation[p.eixo] = Math.sin(e.passo * 2 + p.fase) * p.amp * amp
+        }
+        // ── NADO ────────────────────────────────────────────────────────────
+        //
+        // O relógio vem do MOB (`faseNado`, avançado em `nado.js`) e não daqui.
+        // Animação amarrada ao relógio de desenho acelera quando o jogo engasga,
+        // e um cardume inteiro acelerando junto é a coisa mais fácil de notar
+        // numa queda de quadro.
+        //
+        // A onda percorre o corpo: cada peça entra com a SUA fase, e é o atraso
+        // entre elas que faz a cauda parecer empurrar água em vez de abanar.
+        const fase = m.faseNado || 0
+        for (const n of e.group.userData.nado || []) {
+          n.mesh.rotation[n.eixo] = Math.sin(fase + n.fase) * n.amp
+        }
+        // O PULSO de lula e polvo: os braços abrem e fecham RADIALMENTE, e por
+        // isso o que muda é a posição, não a rotação. Girar os braços em torno do
+        // próprio eixo não abriria nada — eles são simétricos.
+        for (const q of e.group.userData.pulsos || []) {
+          const abre = 0.72 + 0.28 * Math.sin(fase * 1.3 + q.fase)
+          q.mesh.position.x = q.dirX * q.raio * abre
+          q.mesh.position.z = q.dirZ * q.raio * abre
+          q.mesh.rotation.x = q.dirZ * (abre - 1) * 1.6
+          q.mesh.rotation.z = -q.dirX * (abre - 1) * 1.6
+        }
+        // Respiro / asa: roda mesmo parado, senão bicho ocioso vira estátua.
+        for (const o of e.group.userData.ocioso || []) {
+          o.mesh.rotation[o.eixo] = (o.base || 0) + Math.sin(e.ocio * o.freq + o.fase) * o.amp
+        }
       }
 
       // Flash vermelho ao apanhar. Só nos materiais DESTE bicho — eles são

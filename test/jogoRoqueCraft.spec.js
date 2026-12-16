@@ -144,11 +144,12 @@ const pedidos = (capacidade, metodo) =>
  * teardown — que vaza QUATRO listeners por ciclo — passava folgado. Um guard
  * com folga arbitrária não guarda nada.
  *
- * `once: true` é ignorado de propósito: esse listener se remove sozinho ao
- * disparar e nunca chama `removeEventListener`, então contá-lo acusaria vazamento
- * onde não há (é o caso do desbloqueio de áudio no primeiro toque).
+ * Nestes ciclos não há gesto. Mesmo os ouvintes de uso único precisam
+ * ser removidos ao fechar. O navegador distingue captura e identidade.
  */
 function espiaoDeListeners() {
+  // Inicializa os ouvintes internos de :hover do seletor do jsdom antes da medição.
+  document.querySelector(':hover')
   const saldo = new Map()
   const orig = {
     winAdd: window.addEventListener,
@@ -156,30 +157,32 @@ function espiaoDeListeners() {
     docAdd: document.addEventListener,
     docRem: document.removeEventListener,
   }
-  const conta = (alvo, tipo, n, opts) => {
-    if (opts && typeof opts === 'object' && opts.once) return
-    const chave = `${alvo}:${tipo}`
-    saldo.set(chave, (saldo.get(chave) || 0) + n)
+  const conta = (alvo, tipo, fn, opts, adicionar) => {
+    const captura = opts === true || !!opts?.capture
+    const chave = `${alvo}:${tipo}:${captura ? 'captura' : 'bolha'}`
+    if (!saldo.has(chave)) saldo.set(chave, new Set())
+    if (adicionar) saldo.get(chave).add(fn)
+    else saldo.get(chave).delete(fn)
   }
   window.addEventListener = function (t, f, o) {
-    conta('window', t, 1, o)
+    conta('window', t, f, o, true)
     return orig.winAdd.call(window, t, f, o)
   }
   window.removeEventListener = function (t, f, o) {
-    conta('window', t, -1, o)
+    conta('window', t, f, o, false)
     return orig.winRem.call(window, t, f, o)
   }
   document.addEventListener = function (t, f, o) {
-    conta('document', t, 1, o)
+    conta('document', t, f, o, true)
     return orig.docAdd.call(document, t, f, o)
   }
   document.removeEventListener = function (t, f, o) {
-    conta('document', t, -1, o)
+    conta('document', t, f, o, false)
     return orig.docRem.call(document, t, f, o)
   }
   return {
     /** Só o que sobrou pendurado, com nome e quantidade. */
-    vazados: () => [...saldo].filter(([, n]) => n > 0).map(([k, n]) => `${k} x${n}`),
+    vazados: () => [...saldo].filter(([, n]) => n.size > 0).map(([k, n]) => `${k} x${n.size}`),
     parar: () => {
       window.addEventListener = orig.winAdd
       window.removeEventListener = orig.winRem
@@ -581,6 +584,26 @@ describe('a sala pelo host', () => {
     await vi.waitFor(() => expect($('.rc-lobby__hint--big')).toBeTruthy())
     expect($('.rc-lobby__hint--big').textContent.trim()).toBe(ptBR.mp.needAccount)
     expect(pedidos('salaAoVivo', 'criar')).toHaveLength(1)
+  })
+
+  it('recupera o convite uma única vez após falha de abertura', async () => {
+    const h = novoHost({ uid: 'z', nome: 'Zé', convite: 'SALA7' })
+    h.disparar('salaAoVivo', {
+      acao: 'criar',
+      codigo: 'SALA7',
+      uid: 'a',
+      nome: 'Ana',
+      meta: { seed: 77, mode: 'survival' },
+    })
+    criarCena.mockRejectedValueOnce(new Error('cena indisponível'))
+    await montarCom(h)
+    await vi.waitFor(() => expect($('.ros-roquecraft__retry')).toBeTruthy())
+    expect(pedidos('salaAoVivo', 'entrar')).toHaveLength(0)
+    $('.ros-roquecraft__retry').click()
+    await vi.waitFor(() => expect(h.arvoreDaSala('SALA7').players?.z).toBeTruthy(), {
+      timeout: 12000,
+    })
+    expect(pedidos('salaAoVivo', 'entrar')).toHaveLength(1)
   })
 
   it('o convite com que a janela abriu entra na sala sozinho, e o jogador aparece nela', async () => {

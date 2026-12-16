@@ -115,6 +115,10 @@
         </label>
 
         <label class="rc-pause__toggle">
+          <input v-model="local.efeitosAdaptativos" type="checkbox" @change="emitSettings" />
+          <span>{{ t('roqueCraft.settings.efeitosAdaptativos') }}</span>
+        </label>
+        <label class="rc-pause__toggle">
           <input v-model="local.autoJump" type="checkbox" @change="emitSettings" />
           <span>{{ t('roqueCraft.settings.autoJump') }}</span>
         </label>

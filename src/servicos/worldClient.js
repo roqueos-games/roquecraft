@@ -5,7 +5,7 @@
 // ficam no worker.
 //
 // Quando o worker não sobe (navegador antigo, ambiente de teste, política de
-// CSP), o mesmo pipeline roda inline num laço de `requestIdleCallback`: o jogo
+// CSP), o mesmo pipeline roda inline em fatias curtas enquanto houver trabalho: o jogo
 // fica mais lento pra carregar mas NÃO quebra - a regra do harness é que jogo
 // pesado nunca pode ficar preso na tela de carregando.
 
@@ -106,6 +106,18 @@ export function createWorldClient({
   let lastCz = null
   let lastSy = null
 
+  // Mesmo contrato do Worker. Um mundo parado não precisa consultar a fila
+  // 125 vezes por segundo. Várias edições no mesmo quadro acordam um só tick.
+  function acordarInline() {
+    if (disposed || !inline || inlineTimer !== null) return
+    inlineTimer = setTimeout(passoInline, 8)
+  }
+
+  function passoInline() {
+    inlineTimer = null
+    if (!disposed && inline?.tick(6)) acordarInline()
+  }
+
   function startInline(cx, cz, edits, sy) {
     inline = createPipeline({
       seed: sementeAtual,
@@ -115,12 +127,7 @@ export function createWorldClient({
     })
     if (edits) inline.seedEdits(edits)
     inline.setCenter(cx, cz, sy)
-    const loop = () => {
-      if (disposed || !inline) return
-      inline.tick(6)
-      inlineTimer = setTimeout(loop, 8)
-    }
-    loop()
+    passoInline()
     onReady()
   }
 
@@ -264,10 +271,16 @@ export function createWorldClient({
 
   // O céu alcança este ponto? (queimar mob de dia, decidir spawn hostil)
   function skyExposed(x, y, z) {
-    for (let yy = Math.ceil(y) + 1; yy < WORLD_HEIGHT; yy++) {
-      if (opaqueAt(Math.floor(x), yy, Math.floor(z))) return false
-    }
-    return true
+    // O topo guarda um acima do último opaco. A consulta começa na
+    // célula seguinte ao teto arredondado do ator, inclusive para y fracionário.
+    const bx = Math.floor(x)
+    const bz = Math.floor(z)
+    const c = chunks.get(chunkKey(toChunkCoord(bx), toChunkCoord(bz)))
+    if (!c) return true
+    const lx = toLocalCoord(bx)
+    const lz = toLocalCoord(bz)
+    const topo = c.heights?.[lx * CHUNK_SIZE + lz] ?? topoOpacoDaColuna(c.blocks, lx, lz, c.paleta)
+    return topo <= Math.max(0, Math.ceil(y) + 1)
   }
 
   // Primeiro espaço livre acima do chão numa coluna carregada.
@@ -299,22 +312,36 @@ export function createWorldClient({
     // não acontecer nunca, porque uma edição não reenvia o chunk inteiro. Quem
     // cavasse um buraco continuava, deste lado, com o chão onde não há mais
     // chão: spawn de criatura, exposição ao céu e o gancho de QA liam o número
-    // velho. A conta é a MESMA do worker, e agora tem uma fonte só.
-    if (c.heights) c.heights[lx * CHUNK_SIZE + lz] = topoOpacoDaColuna(c.blocks, lx, lz, c.paleta)
+    // velho. Só retirar o último opaco exige procurar o próximo.
+    if (c.heights) {
+      const i = lx * CHUNK_SIZE + lz
+      const topo = c.heights[i]
+      if (IS_OPAQUE[id] === 1) {
+        if (y >= topo) c.heights[i] = y + 1
+      } else if (y + 1 === topo) {
+        c.heights[i] = topoOpacoDaColuna(c.blocks, lx, lz, c.paleta)
+      }
+    }
     return true
   }
 
   function edit(x, y, z, id) {
     if (!setBlockLocal(x, y, z, id)) return false
     if (worker) post({ t: 'edit', x, y, z, id })
-    else inline?.edit(x, y, z, id)
+    else {
+      inline?.edit(x, y, z, id)
+      acordarInline()
+    }
     return true
   }
 
   function editBatch(list) {
     for (const e of list) setBlockLocal(e.x, e.y, e.z, e.id)
     if (worker) post({ t: 'editBatch', list })
-    else inline?.editBatch(list)
+    else {
+      inline?.editBatch(list)
+      acordarInline()
+    }
   }
 
   /**
@@ -335,12 +362,19 @@ export function createWorldClient({
     lastCz = cz
     lastSy = sy
     if (worker) post({ t: 'center', cx, cz, sy })
-    else inline?.setCenter(cx, cz, sy)
+    else {
+      inline?.setCenter(cx, cz, sy)
+      acordarInline()
+    }
   }
 
   function setRenderDistance(value) {
+    renderDistance = value
     if (worker) post({ t: 'distance', value })
-    else inline?.setDistance(value)
+    else {
+      inline?.setDistance(value)
+      acordarInline()
+    }
   }
 
   function reset(newSeed, edits, novaDimensao = dimensaoAtual) {
@@ -385,7 +419,10 @@ export function createWorldClient({
     dimensaoAtual = novaDimensao
     const payload = edits ? [...edits].map(([k, m]) => [k, [...m]]) : null
     if (worker) post({ t: 'reset', seed: newSeed, edits: payload, dimensao: novaDimensao })
-    else inline?.reset(newSeed, edits, novaDimensao)
+    else {
+      inline?.reset(newSeed, edits, novaDimensao)
+      acordarInline()
+    }
   }
 
   function dispose() {

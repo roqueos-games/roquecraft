@@ -8,11 +8,18 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 
-  // Os traços da mira: `difference` pra serem visíveis em qualquer fundo.
+  // A transformação da mira cria o contexto de empilhamento. Os dois
+  // contornos ficam atrás da cruz inteira, inclusive sobre o reflexo do sol.
   i {
     position: absolute;
-    background: rgba(var(--ros-white-rgb, 255, 255, 255), 0.85);
-    mix-blend-mode: difference;
+    background: rgb(var(--ros-white-rgb, 255, 255, 255));
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      z-index: -1;
+      background: rgba(var(--ros-black-rgb, 0, 0, 0), 0.8);
+    }
     &:first-child {
       left: 50%;
       top: 0;
@@ -20,7 +27,7 @@
       height: 100%;
       margin-left: -1px;
     }
-    &:last-child {
+    &:nth-of-type(2) {
       top: 50%;
       left: 0;
       height: 2px;
@@ -29,8 +36,6 @@
     }
   }
 
-  // ⚠️ AS BARRAS FICAM FORA DO `i` DE PROPÓSITO: em `difference` elas sumiriam
-  // contra o cinza médio, que é a cor de metade do cenário.
   &__carga,
   &__arco {
     position: absolute;

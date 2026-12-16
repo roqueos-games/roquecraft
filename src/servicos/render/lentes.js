@@ -39,7 +39,7 @@ export const GIRO_MINIMO = 1.2
 export const GIRO_CHEIO = 9.0
 
 /** O quanto a imagem arrasta, em fração de tela, no giro cheio. */
-export const BORRAO_MAXIMO = 0.016
+export const BORRAO_MAXIMO = 0.009
 
 /**
  * Constante de tempo da subida e da descida do borrão.
@@ -148,7 +148,7 @@ export const FOCO_ATE = 28
 export const DESFOQUE_CHEIO_EM = 150
 
 /** Raio máximo do desfoque, em fração de tela. */
-export const DESFOQUE_MAXIMO = 0.0042
+export const DESFOQUE_MAXIMO = 0.0026
 
 /**
  * Quanto desfoque uma coisa a esta distância recebe, de 0 a 1.

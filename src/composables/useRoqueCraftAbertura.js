@@ -142,7 +142,7 @@ export function useRoqueCraftAbertura(ctx) {
     ancorarMenu(null)
     porPitch(-0.05)
     await pousarSeguro()
-    voando.value = false
+    if (!cancelado()) voando.value = false
   }
 
   /**
@@ -155,7 +155,7 @@ export function useRoqueCraftAbertura(ctx) {
   async function pousarSeguro() {
     voando.value = true
     p.vy = 0
-    await esperarOChaoChegar(7000)
+    if (!(await esperarOChaoChegar(7000)) || cancelado()) return
     const { top, safe: chao } = chaoParaNascer()
     if (chao) {
       p.x = chao.x
@@ -211,6 +211,9 @@ export function useRoqueCraftAbertura(ctx) {
     p.vy = 0
     p.fallStart = p.y
     mundo().reset(semente.value, null)
+    // O reset descarta o centro antigo. Pedir o novo antes de esperar evita
+    // depender do primeiro passo de física para começar a carregar o destino.
+    mundo().setPlayerPosition(p.x, p.y, p.z)
     porSalvo({ x: p.x, y: p.y, z: p.z })
     temSave.value = true
     diaDoSave.value = 1

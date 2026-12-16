@@ -12,6 +12,10 @@
 // de tentar de novo, nunca fica preso no "carregando".
 
 import * as THREE from 'three'
+import { densidadeDaCena } from '../efeitosAdaptativos.js'
+import { copiarFundo } from './refracaoDaCena.js'
+import { reutilizarProfundidade } from './oclusaoDaCena.js'
+import { criarTesteDaAgua } from '../visibilidadeDaAgua.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { createSky } from './sky.js'
 import {
@@ -365,7 +369,8 @@ export async function createEngine({
   })
   const w = container?.clientWidth || 1280
   const h = container?.clientHeight || 720
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio))
+  const densidadeOriginal = Math.min(window.devicePixelRatio || 1, q.pixelRatio)
+  renderer.setPixelRatio(densidadeOriginal)
   renderer.setSize(w, h, false)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -582,6 +587,7 @@ export async function createEngine({
 
   // ── Pós-processamento ─────────────────────────────────────────────────────
   let composer = null
+  let quadDoFundo = null
   let bloomPass = null
   let godRaysPass = null
   let borraoAguaPass = null
@@ -596,6 +602,19 @@ export async function createEngine({
   const _euler = new THREE.Euler(0, 0, 0, 'YXZ')
   let fxaaPass = null
   let ssaoPass = null
+
+  function descartarPos() {
+    // O EffectComposer só libera seus dois buffers e o passe de cópia.
+    // Os passes adicionados pelo jogo detêm os demais alvos e materiais.
+    for (const passe of composer?.passes ?? []) passe.dispose?.()
+    ssaoPass?.ssaoMaterial?.dispose()
+    ssaoPass?.noiseTexture?.dispose()
+    quadDoFundo?.material.dispose()
+    quadDoFundo?.dispose()
+    quadDoFundo = null
+    composer?.dispose()
+    composer = null
+  }
 
   async function setupPost() {
     if (!q.bloom && !q.fxaa && !q.ssao && !q.godRays && !q.lentes) return
@@ -616,6 +635,17 @@ export async function createEngine({
         import('three/examples/jsm/shaders/CopyShader.js'),
       ])
       composer = new EffectComposer(renderer)
+      const criarCopia = () =>
+        new FullScreenQuad(
+          new THREE.ShaderMaterial({
+            uniforms: THREE.UniformsUtils.clone(CopyShader.uniforms),
+            vertexShader: CopyShader.vertexShader,
+            fragmentShader: CopyShader.fragmentShader,
+            depthTest: false,
+            depthWrite: false,
+          }),
+        )
+      if (q.reflexo) quadDoFundo = criarCopia()
       // ── A PROFUNDIDADE DA CENA MORA FORA DO PINGUE-PONGUE ──────────────────
       //
       // ⚠️ DUAS VERSÕES DISTO DERAM TELA PRETA, E O DRIVER DISSE O PORQUÊ:
@@ -639,20 +669,12 @@ export async function createEngine({
       // Custo: uma cópia de tela cheia por quadro, só nos perfis com lente.
       if (q.lentes) {
         depthDaCena = new THREE.DepthTexture(w, h)
-        depthDaCena.type = THREE.UnsignedShortType
+        depthDaCena.type = q.ssao ? THREE.UnsignedIntType : THREE.UnsignedShortType
         alvoDaCena = new THREE.WebGLRenderTarget(w, h, {
           type: THREE.HalfFloatType,
           depthTexture: depthDaCena,
         })
-        const quadDaCena = new FullScreenQuad(
-          new THREE.ShaderMaterial({
-            uniforms: THREE.UniformsUtils.clone(CopyShader.uniforms),
-            vertexShader: CopyShader.vertexShader,
-            fragmentShader: CopyShader.fragmentShader,
-            depthTest: false,
-            depthWrite: false,
-          }),
-        )
+        const quadDaCena = criarCopia()
         class PasseDaCena extends Pass {
           constructor() {
             super()
@@ -672,6 +694,7 @@ export async function createEngine({
             alvoDaCena.setSize(cw, ch)
           }
           dispose() {
+            quadDaCena.material.dispose()
             quadDaCena.dispose()
             alvoDaCena.dispose()
           }
@@ -685,6 +708,7 @@ export async function createEngine({
         try {
           const { SSAOPass } = await import('three/examples/jsm/postprocessing/SSAOPass.js')
           ssaoPass = new SSAOPass(scene, camera, w, h)
+          reutilizarProfundidade(ssaoPass, depthDaCena)
           ssaoPass.kernelRadius = 0.45
           ssaoPass.minDistance = 0.0018
           ssaoPass.maxDistance = 0.08
@@ -736,7 +760,7 @@ export async function createEngine({
       resize()
     } catch (err) {
       console.warn('[RoqueCraft] pós-processamento indisponível, seguindo sem:', err?.message)
-      composer = null
+      descartarPos()
     }
   }
   await setupPost()
@@ -771,10 +795,12 @@ export async function createEngine({
   const _corCeu = new THREE.Color()
   const _frente = new THREE.Vector3()
 
+  let reducao = 0
   function updateEnvironment(
     ticks,
     timeSeconds,
     {
+      economia = 0,
       underwater = false,
       profundidade = 0,
       renderDistance = q.renderDistance,
@@ -1050,19 +1076,30 @@ export async function createEngine({
     // intensidade: os controles são raio e distância de amostragem, nenhum dos
     // dois é "quanto isto aparece". E não se perde nada — oclusão de ambiente
     // sobre uma superfície que a névoa apagou é, por definição, invisível.
-    if (ssaoPass) ssaoPass.enabled = ssaoLigado(fx.ssao, underwater)
+    if (reducao !== economia) {
+      reducao = economia
+      const densidade = densidadeDaCena(densidadeOriginal, reducao)
+      if (renderer.getPixelRatio() !== densidade) {
+        // O HUD é HTML. A mudança alcança apenas o canvas e seus alvos 3D.
+        renderer.setPixelRatio(densidade)
+        composer?.setPixelRatio(densidade)
+        resize()
+      }
+    }
+    if (ssaoPass) ssaoPass.enabled = reducao === 0 && ssaoLigado(fx.ssao, underwater)
     if (borraoAguaPass) {
       const fundura = 1 - Math.exp(-Math.max(0, profundidade) / (FUNDO_DE_REFERENCIA * 0.5))
       // Já embaça no primeiro palmo (0.55) e engrossa com a fundura. Zero fora
       // d'água — e zero aqui é `return` na primeira linha do shader, não um
       // borrão de raio zero: passe que custa caro sem aparecer é o pior dos dois
       // mundos.
+      borraoAguaPass.enabled = underwater && fx.borrao !== false
       borraoAguaPass.uniforms.uForca.value = underwater ? 0.55 + 1.15 * fundura : 0
       borraoAguaPass.uniforms.uTempo.value = timeSeconds
       renderer.getSize(_bufSize)
       borraoAguaPass.uniforms.uAspecto.value = _bufSize.x / Math.max(1, _bufSize.y)
     }
-    atualizarLentes(timeSeconds)
+    atualizarLentes(timeSeconds, underwater)
   }
 
   // ── AS LENTES ─────────────────────────────────────────────────────────────
@@ -1076,7 +1113,7 @@ export async function createEngine({
   let _pitchAnterior = null
   let _tempoAnterior = null
 
-  function atualizarLentes(timeSeconds) {
+  function atualizarLentes(timeSeconds, underwater) {
     if (!dofPass && !borraoDoGiroPass) return
     const e = _euler.setFromQuaternion(camera.quaternion, 'YXZ')
     const dt = _tempoAnterior === null ? 0 : timeSeconds - _tempoAnterior
@@ -1096,7 +1133,7 @@ export async function createEngine({
       // continua lendo e escrevendo a tela inteira — é o custo cheio por um
       // efeito invisível, e num jogo que já mede o orçamento de quadro isso é
       // pior que não ter o efeito.
-      borraoDoGiroPass.enabled = fx.borraoDoGiro && borraoAtual > 0.002
+      borraoDoGiroPass.enabled = reducao === 0 && fx.borraoDoGiro && borraoAtual > 0.002
     }
     if (dofPass) {
       dofPass.uniforms.tDepth.value = depthDaCena
@@ -1106,7 +1143,7 @@ export async function createEngine({
       dofPass.uniforms.uAspecto.value = _bufSize.x / Math.max(1, _bufSize.y)
       // Debaixo d'água quem embaça é o borrão d'água, que já é forte e tem cor.
       // Somar os dois entrega uma sopa azul sem forma nenhuma.
-      dofPass.enabled = fx.post && fx.dof && !!dofPass.uniforms.tDepth.value
+      dofPass.enabled = !underwater && reducao === 0 && fx.post && fx.dof && !!dofPass.uniforms.tDepth.value
     }
   }
 
@@ -1222,7 +1259,7 @@ export async function createEngine({
     // um mexia menos de 1,3 no quadro — mas desligar o pós INTEIRO mexia 15,8.
     // A diferença toda estava no único passe sem interruptor. Sem ele, a
     // conclusão possível era "é do pós, não sei de qual", que não conserta nada.
-    if (next.borrao !== undefined && borraoAguaPass) borraoAguaPass.enabled = !!next.borrao
+    if (next.borrao !== undefined) fx.borrao = !!next.borrao
     // As lentes seguem o padrão do `ssao`: guardam a vontade, e o laço decide.
     if (next.dof !== undefined) fx.dof = !!next.dof
     if (next.borraoDoGiro !== undefined) fx.borraoDoGiro = !!next.borraoDoGiro
@@ -1370,26 +1407,43 @@ export async function createEngine({
     // manda na vista e a nevoa, nao a lamina.
     if (camera.position.y <= materials.shared.uSeaLevel.value + 0.05) return false
     renderer.getSize(_bufSize)
-    const esc = q.reflexoEscala ?? 0.5
+    const esc = (q.reflexoEscala ?? 0.5) * (reducao === 2 ? 0.65 : reducao === 1 ? 0.85 : 1)
     const w = Math.max(64, Math.floor(_bufSize.x * esc))
     const h = Math.max(64, Math.floor(_bufSize.y * esc))
     if (refracaoRT.width !== w || refracaoRT.height !== h) refracaoRT.setSize(w, h)
     // Mesma armadilha do reflexo: a textura fica ligada no bloco de uniformes
     // COMPARTILHADO, entao ela precisa ser solta antes de virar alvo.
     materials.shared.uRefracao.value = null
-    for (const entry of sectionMeshes.values()) {
-      if (entry.transparent) entry.transparent.visible = false
+    if (composer && fx.post && quadDoFundo) {
+      copiarNoPrimeiroTransparente = true
+      return false
     }
+    // Sem composer a cena é desenhada no canvas. Manter a rota independente
+    // nesse caso, pois o canvas não fornece uma textura de cor linear.
     const alvoAntes = renderer.getRenderTarget()
-    renderer.setRenderTarget(refracaoRT)
-    renderer.clear()
-    renderer.render(scene, camera)
-    renderer.setRenderTarget(alvoAntes)
-    materials.shared.uRefracao.value = refracaoRT.texture
-    for (const entry of sectionMeshes.values()) {
-      if (entry.transparent) entry.transparent.visible = true
+    try {
+      renderer.setRenderTarget(refracaoRT)
+      renderer.clear()
+      renderer.render(scene, camera)
+    } finally {
+      renderer.setRenderTarget(alvoAntes)
     }
+    materials.shared.uRefracao.value = refracaoRT.texture
     return true
+  }
+
+  let copiarNoPrimeiroTransparente = false
+  let fundoCopiado = false
+  if (refracaoRT) {
+    materials.transparent.onBeforeRender = (r, cena, cam) => {
+      if (!copiarNoPrimeiroTransparente || cam !== camera || cena !== scene) return
+      copiarNoPrimeiroTransparente = false
+      const u = materials.shared
+      if (!copiarFundo(r, refracaoRT, quadDoFundo, u.uResolucao.value)) return
+      u.uRefracao.value = refracaoRT.texture
+      u.uRefracaoForca.value = 1
+      fundoCopiado = refracaoAtiva = true
+    }
   }
 
   const reflexoCam = new THREE.PerspectiveCamera()
@@ -1404,7 +1458,7 @@ export async function createEngine({
     if (camera.position.y <= materials.shared.uSeaLevel.value + 0.05) return false
 
     renderer.getSize(_bufSize)
-    const esc = q.reflexoEscala ?? 0.5
+    const esc = (q.reflexoEscala ?? 0.5) * (reducao === 2 ? 0.65 : reducao === 1 ? 0.85 : 1)
     const w = Math.max(64, Math.floor(_bufSize.x * esc))
     const h = Math.max(64, Math.floor(_bufSize.y * esc))
     if (reflexoRT.width !== w || reflexoRT.height !== h) reflexoRT.setSize(w, h)
@@ -1452,9 +1506,6 @@ export async function createEngine({
 
     // A água some do espelho: a lâmina não reflete a si mesma, e deixá-la
     // desenhar aqui fecharia o reflexo com uma tampa azul.
-    for (const entry of sectionMeshes.values()) {
-      if (entry.transparent) entry.transparent.visible = false
-    }
     // ⚠️ SOLTAR A TEXTURA ANTES DE DESENHAR NELA.
     //
     // `uReflexo` vive no bloco de uniformes COMPARTILHADO, então ele fica ligado
@@ -1470,12 +1521,10 @@ export async function createEngine({
     renderer.render(scene, reflexoCam)
     renderer.setRenderTarget(alvoAntes)
     materials.shared.uReflexo.value = reflexoRT.texture
-    for (const entry of sectionMeshes.values()) {
-      if (entry.transparent) entry.transparent.visible = true
-    }
     return true
   }
 
+  const aguaVisivel = q.reflexo ? criarTesteDaAgua() : null
   let lastStats = { calls: 0, triangles: 0 }
   // O EffectComposer chama render() varias vezes por frame e o renderer ZERA
   // info.render a cada chamada - lendo depois, o HUD mostrava "1 draw call, 1
@@ -1484,19 +1533,62 @@ export async function createEngine({
   // significar alguma coisa.
   renderer.info.autoReset = false
   let luzDoDia = 1
-  function render() {
+  function render(perfil) {
+    // A luz e os objetos que projetam sombra são os mesmos nas três câmeras.
+    // O Three consome needsUpdate no primeiro desenho. A água não projeta sombra.
+    const sombras = renderer.shadowMap
+    if (!sombras.enabled || !sombras.autoUpdate || camera.layers.mask !== reflexoCam.layers.mask) {
+      return desenharQuadro(perfil)
+    }
+    sombras.autoUpdate = false
+    sombras.needsUpdate = true
+    try {
+      desenharQuadro(perfil)
+    } finally {
+      sombras.autoUpdate = true
+    }
+  }
+
+  function desenharQuadro(perfil) {
     renderer.info.reset()
+    let chamadas = 0
     // O espelho é desenhado ANTES da cena: a água precisa do alvo já pronto no
     // mesmo quadro, senão o reflexo fica um quadro atrasado e "arrasta" quando
     // a câmera gira.
-    reflexoAtivo = fx.reflexo !== false && desenharReflexo()
+    reflexoAtivo = refracaoAtiva = false
+    copiarNoPrimeiroTransparente = fundoCopiado = false
+    // No último nível permanece o reflexo do céu calculado no próprio material.
+    const refletir = reducao < 3 && fx.reflexo !== false
+    const refratar = reducao < 2 && fx.refracao !== false
+    if (aguaVisivel && (refletir || refratar) &&
+        camera.position.y > materials.shared.uSeaLevel.value + 0.05 &&
+        aguaVisivel(camera, waterGroup)) {
+      // Ocultar o grupo evita quatro varreduras de todas as seções por quadro.
+      waterGroup.visible = false
+      try {
+        reflexoAtivo = refletir && desenharReflexo()
+        if (perfil) {
+          chamadas = renderer.info.render.calls
+          perfil.etapa('reflexo', chamadas)
+        }
+        refracaoAtiva = refratar && desenharRefracao()
+      } finally {
+        waterGroup.visible = true
+      }
+    }
+    if (perfil) {
+      perfil.etapa('refracao', renderer.info.render.calls - chamadas)
+      chamadas = renderer.info.render.calls
+    }
     materials.shared.uReflexoForca.value = reflexoAtivo ? 1 : 0
-    refracaoAtiva = fx.refracao !== false && desenharRefracao()
     materials.shared.uRefracaoForca.value = refracaoAtiva ? 1 : 0
-    renderer.getSize(_bufSize)
-    materials.shared.uResolucao.value.set(_bufSize.x, _bufSize.y)
+    renderer.getDrawingBufferSize(materials.shared.uResolucao.value)
     if (composer && fx.post) composer.render()
     else renderer.render(scene, camera)
+    if (perfil) {
+      perfil.etapa('cenaEPos', renderer.info.render.calls - chamadas)
+      chamadas = renderer.info.render.calls
+    }
     // A mão vem por ÚLTIMO, com o depth limpo. Fora do composer de propósito:
     // bloom e god rays na mão a transformam num borrão luminoso na tela.
     // `fx.hand` existe pro QA: a mão OSCILA sozinha, e qualquer medida de
@@ -1504,6 +1596,7 @@ export async function createEngine({
     // ruído com 5% da tela de área, maior que o efeito medido em mais de uma
     // sonda. Tirar a mão é a diferença entre medir vegetação e medir a mão.
     if (fx.hand) viewmodel.render(luzDoDia)
+    perfil?.etapa('mao', renderer.info.render.calls - chamadas)
     lastStats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
   }
 
@@ -1520,7 +1613,11 @@ export async function createEngine({
     blocosCaindo.descartar()
     for (const m of Object.values(materials)) m?.dispose?.()
     for (const t of [textures.albedo, textures.normal, textures.mer]) t?.dispose?.()
-    composer?.dispose?.()
+    viewmodel.dispose()
+    sun.shadow.dispose()
+    reflexoRT?.dispose()
+    refracaoRT?.dispose()
+    descartarPos()
     renderer.dispose()
   }
 
@@ -1609,6 +1706,8 @@ export async function createEngine({
     // MUDAREM entre raso e fundo, com números.
     inspecionarAgua() {
       return {
+        reducao,
+        densidade: renderer.getPixelRatio(),
         nevoa: scene.fog
           ? {
               cor: scene.fog.color.getHexString(),
@@ -1620,6 +1719,8 @@ export async function createEngine({
         refracao: {
           disponivel: !!refracaoRT,
           ativa: refracaoAtiva,
+          copiada: fundoCopiado,
+          resolucao: materials.shared.uResolucao.value.toArray(),
           alvo: refracaoRT ? [refracaoRT.width, refracaoRT.height] : null,
         },
         reflexo: {

@@ -127,3 +127,31 @@ describe('parado, ele não é uma estátua', () => {
     }
   })
 })
+
+describe('o rosto acompanha o olhar do aldeão', () => {
+  it.each(NOMES_DE_PROFISSAO)('gira nariz, olhos, sobrancelha e chapéu juntos no %s', (oficio) => {
+    const modelo = buildMobModel('aldeao', true, oficio)
+    const { cabeca, ocioso } = modelo.userData
+    const olhar = ocioso.find((o) => o.mesh === cabeca && o.eixo === 'y')
+    expect(olhar.amp).toBeGreaterThan(0)
+    const u = cabeca.geometry.parameters.width / 8
+    const pecas = cabeca.children
+    expect(pecas).toHaveLength(5)
+    const nariz = pecas.find((m) => Math.abs(m.geometry.parameters.depth - 1.7 * u) < 1e-6)
+    expect(nariz.position.y).toBeCloseTo(-0.7 * u)
+    expect(nariz.position.z).toBeCloseTo(4 * u)
+    modelo.updateMatrixWorld(true)
+    const originais = pecas.map((m) => m.matrixWorld.clone())
+    for (const lado of [-1, 1, 0]) {
+      cabeca.rotation.y = lado * olhar.amp
+      modelo.updateMatrixWorld(true)
+      expect(nariz.matrixWorld.elements[12]).toBeCloseTo(4 * u * Math.sin(lado * olhar.amp), 8)
+      pecas.forEach((m, i) => {
+        const relativo = cabeca.matrixWorld.clone().invert().multiply(m.matrixWorld)
+        relativo.elements.forEach((v, k) => expect(v).toBeCloseTo(m.matrix.elements[k], 8))
+        if (lado === 0) expect(m.matrixWorld.equals(originais[i])).toBe(true)
+        else expect(m.matrixWorld.equals(originais[i])).toBe(false)
+      })
+    }
+  })
+})

@@ -19,6 +19,10 @@ const montar = (props = {}) =>
   })
 
 describe('RCStart (tela inicial do RoqueCraft)', () => {
+  it('identifica a navegação do jogo entre os menus do host', () => {
+    expect(montar().get('nav').attributes('aria-label')).toBe('RoqueCraft')
+  })
+
   it('mostra as quatro portas de entrada quando existe save', () => {
     const w = montar()
     expect(w.find('[data-test="rc-continue"]').exists()).toBe(true)

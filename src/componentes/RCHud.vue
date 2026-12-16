@@ -16,7 +16,18 @@
       <div v-if="showStats" class="rc-hud__chip rc-hud__chip--stats">
         {{ fps }} fps · {{ chunks }} ch
       </div>
-      <button v-if="mpActive" class="rc-hud__chip rc-hud__chip--mp" @click="$emit('lobby')">
+      <div v-if="showStats && desempenho" class="rc-hud__chip rc-hud__chip--stats">
+        p95 {{ Math.round(desempenho.p95) }} ms
+      </div>
+      <div v-if="showStats && desempenho && !mobile" class="rc-hud__chip rc-hud__chip--stats">
+        CPU p95 {{ desempenho.cpuP95.toFixed(1) }} ms
+      </div>
+      <button
+        v-if="mpActive"
+        class="rc-hud__chip rc-hud__chip--mp"
+        :aria-label="`${t('roqueCraft.mp.title')} ${mpPlayers}`"
+        @click="$emit('lobby')"
+      >
         <RCIcon nome="gente" :size="11" />{{ mpPlayers }}
       </button>
     </div>
@@ -48,7 +59,7 @@
       <div
         class="rc-hud__bar rc-hud__bar--health"
         role="img"
-        :aria-label="t('roqueCraft.hud.health')"
+        :aria-label="`${t('roqueCraft.hud.health')} ${Math.ceil(health)}/20`"
       >
         <span
           v-for="i in 10"
@@ -60,7 +71,7 @@
       <div
         class="rc-hud__bar rc-hud__bar--hunger"
         role="img"
-        :aria-label="t('roqueCraft.hud.hunger')"
+        :aria-label="`${t('roqueCraft.hud.hunger')} ${Math.ceil(hunger)}/20`"
       >
         <span
           v-for="i in 10"
@@ -73,7 +84,7 @@
         v-if="air < 300"
         class="rc-hud__bar rc-hud__bar--air"
         role="img"
-        :aria-label="t('roqueCraft.hud.air')"
+        :aria-label="`${t('roqueCraft.hud.air')} ${Math.ceil(air)}/300`"
       >
         <span
           v-for="i in 10"
@@ -97,6 +108,7 @@
         :key="i"
         class="rc-hud__slot"
         :class="{ 'is-selected': i === selected }"
+        :aria-pressed="i === selected"
         :title="slot ? nomeDaPilha(slot, t) : ''"
         :aria-label="nomeDoSlot(slot, i)"
         @click="$emit('select', i)"
@@ -138,17 +150,15 @@
       </button>
     </div>
 
-    <!-- Nome do item selecionado (aparece e some) -->
-    <transition name="rc-fade">
-      <div v-if="itemToast" class="rc-hud__item-toast">{{ itemToast }}</div>
-    </transition>
-
-    <!-- Recado da cama. Prop própria, e não o mesmo `itemToast`: os dois
-         aparecem no mesmo canto mas têm donos e tempos diferentes, e trocar de
-         slot da hotbar apagaria o "não dá pra dormir agora" no meio da leitura. -->
-    <transition name="rc-fade">
-      <div v-if="bedToast" class="rc-hud__bed-toast">{{ bedToast }}</div>
-    </transition>
+    <!-- A mesma pilha acomoda recados simultâneos, inclusive quando a tradução ocupa mais linhas. -->
+    <div class="rc-hud__avisos" role="status">
+      <transition name="rc-fade">
+        <div v-if="bedToast" class="rc-hud__bed-toast">{{ bedToast }}</div>
+      </transition>
+      <transition name="rc-fade">
+        <div v-if="itemToast" class="rc-hud__item-toast">{{ itemToast }}</div>
+      </transition>
+    </div>
   </div>
 </template>
 
@@ -166,6 +176,7 @@ const props = defineProps({
   isNightNow: { type: Boolean, default: false },
   biomeLabel: { type: String, default: '' },
   fps: { type: Number, default: 0 },
+  desempenho: { type: Object, default: null },
   chunks: { type: Number, default: 0 },
   showStats: { type: Boolean, default: false },
   survivalMode: { type: Boolean, default: true },

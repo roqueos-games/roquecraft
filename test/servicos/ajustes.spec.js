@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { buildSavePayload, parseSave } from '../../src/servicos/roqueCraftSave.js'
 import { aplicarAjustes, LIMITES, FOV_NO_CELULAR } from '../../src/servicos/ajustes.js'
 
 // ⚠️ A REGRA QUE ESTE ARQUIVO EXISTE PRA SEGURAR.
@@ -210,4 +211,11 @@ describe('distância de render respeita o aparelho (RC-12)', () => {
     })
     expect(a.renderDistance).toBe(LIMITES.renderDistance.max)
   })
+})
+
+it('preserva efeitos adaptativos só quando o jogador habilitou o ajuste', () => {
+  expect(aplicar({ salvos: {} }).efeitosAdaptativos).toBe(false)
+  const settings = { ...novos(), efeitosAdaptativos: true }
+  const salvo = parseSave(buildSavePayload({ seed: 1, settings }))
+  expect(aplicar({ salvos: salvo.settings }).efeitosAdaptativos).toBe(true)
 })

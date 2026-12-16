@@ -6,7 +6,7 @@
       <p class="rc-start__tag">{{ t('roqueCraft.menu.tagline') }}</p>
     </div>
 
-    <nav class="rc-start__menu">
+    <nav class="rc-start__menu" aria-label="RoqueCraft">
       <button
         v-if="hasSave"
         class="rc-btn rc-start__btn rc-start__btn--primary"
@@ -41,7 +41,11 @@
         </span>
       </button>
 
-      <button class="rc-btn rc-start__btn" data-test="rc-settings" @click="$emit('settings')">
+      <button
+        class="rc-btn rc-start__btn rc-start__btn--settings"
+        data-test="rc-settings"
+        @click="$emit('settings')"
+      >
         <span class="rc-start__btn-txt">
           <strong>{{ t('roqueCraft.menu.settings') }}</strong>
         </span>
@@ -108,9 +112,9 @@ const saveLabel = computed(() => {
   --rc-start-shadow-3: rgba(0, 0, 0, 0.55);
   --rc-start-bg-5: rgba(38, 38, 43, 0.92);
   --rc-start-bg-6: rgba(58, 58, 69, 0.95);
-  --rc-start-fg-1: rgba(14, 36, 8, 0.72);
+  --rc-start-destaque: #83df69;
   --rc-start-bg-7: rgba(6, 12, 20, 0.2);
-  --rc-start-bg-8: rgba(6, 12, 20, 0.55);
+  --rc-start-bg-8: rgba(6, 12, 20, 0.8);
   --rc-start-bg-9: rgba(6, 12, 20, 0.9);
 }
 .rc-start {
@@ -128,9 +132,9 @@ const saveLabel = computed(() => {
     flex-shrink: 0;
   }
   padding: calc(var(--ros-space-8, 32px) + var(--ros-jogo-safe-top, env(safe-area-inset-top)))
-    calc(var(--ros-space-8, 32px) + env(safe-area-inset-left))
+    calc(var(--ros-space-8, 32px) + env(safe-area-inset-right))
     calc(var(--ros-space-8, 32px) + env(safe-area-inset-bottom))
-    calc(var(--ros-space-8, 32px) + env(safe-area-inset-right));
+    calc(var(--ros-space-8, 32px) + env(safe-area-inset-left));
   color: var(--ros-text-100, rgb(255, 255, 255));
   user-select: none;
 
@@ -174,18 +178,16 @@ const saveLabel = computed(() => {
     span {
       color: var(--rc-texto);
     }
-    // O verde do wordmark passa a ser o MESMO da grama de floresta que o mundo
-    // atrás está desenhando. Antes era um verde escolhido no olho, e a diferença
-    // entre os dois aparecia justamente no print do menu, com a mata ao lado.
+    // A face iluminada contrasta com a sombra da marca sobre a paisagem.
     .rc-start__logo-b {
-      color: var(--rc-grama);
+      color: var(--rc-start-destaque);
     }
   }
 
   &__tag {
     margin: var(--ros-space-2, 8px) 0 0;
     font-size: var(--ros-text-md, 14px);
-    color: var(--ros-text-72, rgba(255, 255, 255, 0.72));
+    color: var(--rc-texto);
     max-width: 34ch;
     text-shadow: 0 1px 6px var(--ros-shadow-60, rgba(0, 0, 0, 0.6));
   }
@@ -207,6 +209,15 @@ const saveLabel = computed(() => {
   // opaca como uma placa apoiada na tela, que é o que ela deveria ser.
   &__btn {
     background: var(--rc-start-bg-5);
+    text-align: start;
+
+    &:focus-visible {
+      outline-color: var(--rc-texto);
+    }
+
+    &--settings {
+      justify-content: center;
+    }
 
     &:hover:not(:disabled) {
       background: var(--rc-start-bg-6);
@@ -216,15 +227,15 @@ const saveLabel = computed(() => {
     // de mouse é movimento sem informação. O que muda é a cor, e ao APERTAR a
     // peça afunda — que é retorno de verdade.
     &--primary {
-      background: var(--rc-acao);
+      background: var(--rc-grama);
       color: var(--rc-acao-texto);
 
       &:hover:not(:disabled) {
-        background: var(--rc-grama);
+        background: var(--rc-start-destaque);
       }
 
       .rc-start__btn-txt small {
-        color: var(--rc-start-fg-1);
+        color: var(--rc-acao-texto);
       }
     }
   }
@@ -232,22 +243,26 @@ const saveLabel = computed(() => {
   &__btn-txt {
     display: flex;
     flex-direction: column;
-    line-height: 1.25;
+    line-height: 1.3;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
 
     strong {
       font-size: var(--ros-text-md, 14px);
       font-weight: var(--ros-font-semibold, 600);
     }
     small {
-      font-size: var(--ros-text-xs, 10px);
-      color: var(--rc-texto-2);
+      font-size: var(--ros-text-sm, 12px);
+      color: var(--rc-texto);
+      font-weight: 400;
     }
   }
 
   &__foot {
     position: relative;
     margin-top: var(--ros-space-6, 24px);
-    font-size: var(--ros-text-xs, 10px);
+    font-size: var(--ros-text-sm, 12px);
     margin-bottom: auto;
     color: var(--rc-texto);
     overflow-wrap: anywhere;
@@ -260,13 +275,14 @@ const saveLabel = computed(() => {
 // cima - senão o botão some sobre o céu claro.
 @media (max-width: 720px) {
   .rc-start {
+    padding-inline: calc(20px + env(safe-area-inset-left)) calc(20px + env(safe-area-inset-right));
     // a linha da semente encostava na borda inferior no retrato
     padding-bottom: calc(var(--ros-space-6, 24px) + env(safe-area-inset-bottom));
 
     background: linear-gradient(
       180deg,
       var(--rc-start-bg-7) 0%,
-      var(--rc-start-bg-8) 42%,
+      var(--rc-start-bg-8) 32%,
       var(--rc-start-bg-9) 100%
     );
     &__menu {
