@@ -138,7 +138,7 @@ describe('viewmodel (mão em primeira pessoa)', () => {
 
   // Não basta "está no quadro": já esteve no quadro E no meio da mira, com o
   // braço todo fora por baixo (QA de 2026-08-20, print 'm1-mao'). A pose certa
-  // é canto INFERIOR DIREITO, e a ponta da ferramenta subindo pro centro.
+  // é canto INFERIOR DIREITO, com a ferramenta erguida à direita.
   it('em repouso a mão fica no canto inferior direito, não sobre a mira', () => {
     const vm = createViewModel(fakeRenderer())
     vm.resize(16 / 9)
@@ -147,10 +147,12 @@ describe('viewmodel (mão em primeira pessoa)', () => {
     const p = ndc(vm, vm.partes.mao)
     expect(p.y, 'a mão em repouso fica bem abaixo do centro').toBeLessThan(-0.35)
     expect(p.x, 'a mão em repouso vem do lado direito').toBeGreaterThan(0.4)
-    // a ponta da ferramenta sobe pro centro-direita, mas não POR CIMA da mira
+    // A cabeça pode subir acima da mira. A distância à mira é bidimensional.
     const t = ndc(vm, vm.partes.cabecaFerramenta)
-    expect(t.y, 'a cabeça da ferramenta não pode cobrir a mira').toBeLessThan(-0.05)
-    expect(t.x, 'a ferramenta aponta do lado direito').toBeGreaterThan(0.15)
+    expect(Math.hypot(t.x, t.y), 'a cabeça da ferramenta não pode cobrir a mira').toBeGreaterThan(
+      0.35,
+    )
+    expect(t.x, 'a ferramenta sobe à direita do punho').toBeGreaterThan(p.x)
     vm.dispose()
   })
 
@@ -477,4 +479,200 @@ describe('viewmodel - segurar para cavar', () => {
     expect(comPicareta).toBe(GOLPES.cavar.velocidade)
     vm.dispose()
   })
+})
+
+describe('empunhadura em celular', () => {
+  beforeAll(stubCanvas)
+
+  it('mantém o ponto de pega dentro da palma ao girar e durante o golpe', () => {
+    const vm = createViewModel(fakeRenderer())
+    for (const classe of [
+      'sword',
+      'axe',
+      'pickaxe',
+      'shovel',
+      'torch',
+      'shears',
+      'igniter',
+      'hoe',
+    ]) {
+      vm.setHeld({ kind: 'peca', classe })
+      vm.swing()
+      for (const aspecto of [390 / 844, 844 / 390, 932 / 430, 390 / 844]) {
+        vm.resize(aspecto)
+        vm.update(0.025)
+        const ponto = vm.partes.peca.getWorldPosition(new THREE.Vector3())
+        const local = vm.partes.mao.worldToLocal(ponto)
+        expect(local.length(), classe).toBeLessThan(0.05)
+      }
+    }
+    vm.dispose()
+  })
+
+  it('restaura a pose original depois de girar com a ferramenta equipada', () => {
+    const vm = createViewModel(fakeRenderer())
+    vm.setHeld({ kind: 'peca', classe: 'pickaxe' })
+    vm.resize(844 / 390)
+    const inicio = ndc(vm, vm.partes.mao).clone()
+    vm.resize(390 / 844)
+    vm.resize(844 / 390)
+    expect(ndc(vm, vm.partes.mao).distanceTo(inicio)).toBeLessThan(0.00001)
+    vm.dispose()
+  })
+})
+
+it('descarta imagens pendentes ao trocar de slot e ao sair', () => {
+  stubCanvas()
+  const vm = createViewModel(fakeRenderer())
+  const original = globalThis.Image
+  const imagens = []
+  try {
+    globalThis.Image = class {
+      constructor() {
+        imagens.push(this)
+      }
+    }
+    vm.setHeld({ kind: 'item', icone: 'fruta' })
+    vm.setHeld({ kind: 'item', icone: 'pao' })
+    expect(imagens[0].onload).toBeNull()
+    imagens[1].onload()
+    let plano
+    vm.scene.traverse((o) => {
+      if (o.material?.map?.image === imagens[1]) plano = o
+    })
+    expect(plano.visible).toBe(true)
+    vm.setHeld({ kind: 'hand' })
+    expect(plano.visible).toBe(false)
+    vm.setHeld({ kind: 'item', icone: 'fruta' })
+    vm.dispose()
+    expect(imagens[2].onload).toBeNull()
+  } finally {
+    globalThis.Image = original
+  }
+})
+
+it.each([
+  [568, 320],
+  [844, 390],
+  [390, 844],
+  [932, 430],
+])('mantém a palma livre da barra em %i × %i', (largura, altura) => {
+  stubCanvas()
+  const vm = createViewModel(fakeRenderer())
+  vm.resize(largura / altura, altura)
+  vm.update(0.016)
+  const palma = ndc(vm, vm.partes.mao)
+  expect(((1 + palma.y) * altura) / 2).toBeGreaterThan(105)
+  expect(palma.x).toBeGreaterThan(0)
+  expect(palma.y).toBeLessThan(-0.15)
+  vm.dispose()
+})
+
+it.each([
+  [568, 320],
+  [844, 390],
+  [390, 844],
+  [1440, 900],
+])('a ponta avança em direção à mira e entra na cena em %i × %i', (largura, altura) => {
+  stubCanvas()
+  const vm = createViewModel(fakeRenderer())
+  vm.resize(largura / altura, altura)
+  for (const classe of ['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'shears', 'igniter', 'torch']) {
+    vm.setHeld({ kind: 'peca', classe })
+    vm.update(1)
+    const peca = vm.partes.peca
+    const medir = () => {
+      vm.scene.updateMatrixWorld(true)
+      const base = peca.getWorldPosition(new THREE.Vector3())
+      // Uma inversão ao redor do cabo não altera a ponta. Verifique
+      // também a face lateral do sprite, inclusive no quadro de impacto.
+      const eixo = classe === 'axe' || classe === 'hoe' ? -1 : 1
+      const lado = peca.localToWorld(new THREE.Vector3(eixo, 0, 0))
+      expect(lado.z, classe).toBeLessThan(base.z)
+      const ponta = peca.localToWorld(new THREE.Vector3(0, peca.userData.alcance / peca.scale.y, 0))
+      expect(ponta.z, classe).toBeLessThan(base.z)
+      expect(ponta.y, classe).toBeGreaterThan(base.y)
+
+      return { base, ponta }
+    }
+    const inicial = medir()
+    expect(inicial.ponta.x, classe).toBeGreaterThan(inicial.base.x)
+    vm.swing()
+    vm.update(0.25 / vm.estadoDoGolpe().velocidade)
+    const { base, ponta } = medir()
+    expect(Math.hypot(ponta.x, ponta.y), classe).toBeLessThan(Math.hypot(base.x, base.y))
+    // A reta do cabo cruza o centro óptico no instante de impacto.
+    expect(base.x * ponta.y - base.y * ponta.x, classe).toBeCloseTo(0, 6)
+  }
+  vm.dispose()
+})
+
+it.each([
+  [568, 320],
+  [844, 390],
+  [390, 844],
+  [1440, 900],
+])(
+  'mantém a ponta da espada acima da empunhadura e o pomo abaixo em %i × %i',
+  (largura, altura) => {
+    stubCanvas()
+    const vm = createViewModel(fakeRenderer())
+    vm.resize(largura / altura, altura)
+    vm.setHeld({ kind: 'peca', classe: 'sword', tier: 'diamond' })
+    const peca = vm.partes.peca
+    const pomo = peca.children.reduce((a, b) => (a.position.y < b.position.y ? a : b))
+    for (const tipo of ['hit', 'dig']) {
+      vm.update(1)
+      vm.swing(tipo)
+      const passo = 1 / vm.estadoDoGolpe().velocidade / 24
+      for (let i = 0; i <= 24; i++) {
+        vm.update(i ? passo : 0, { moving: true })
+        const ponta = ndc(vm, vm.partes.cabecaFerramenta)
+        const base = ndc(vm, peca)
+        expect(ponta.y).toBeGreaterThan(base.y)
+        expect(base.y).toBeGreaterThan(ndc(vm, pomo).y)
+        if (i === 0)
+          expect(ponta.y - base.y).toBeGreaterThan((Math.abs(ponta.x - base.x) * largura) / altura)
+      }
+    }
+    vm.dispose()
+  },
+)
+
+it.each([
+  [568, 320],
+  [844, 390],
+  [390, 844],
+  [768, 1024],
+  [1440, 900],
+])('mantém a manga rígida e o cotovelo fora de %i × %i', (largura, altura) => {
+  stubCanvas()
+  const vm = createViewModel(fakeRenderer())
+  vm.resize(largura / altura, altura)
+  const manga = vm.partes.mao.parent.children.find((m) => m.userData.braco && m !== vm.partes.mao)
+  const escala = manga.scale.clone()
+  const { width, height, depth } = manga.geometry.parameters
+  const projetar = (x, y, z) =>
+    manga.localToWorld(new THREE.Vector3(x * width, y * height, z * depth)).project(vm.camera)
+  for (const classe of ['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'torch']) {
+    vm.setHeld({ kind: 'peca', classe })
+    vm.update(1)
+    vm.swing('hit')
+    const passo = 1 / 32 / vm.estadoDoGolpe().velocidade
+    let inicial
+    for (let i = 0; i <= 32; i++) {
+      vm.update(i ? passo : 0, { moving: true })
+      expect(manga.scale.equals(escala)).toBe(true)
+      const d = projetar(-0.5, 0.5, 0).sub(projetar(0.5, 0.5, 0))
+      const pixels = Math.hypot(d.x * largura, d.y * altura) / 2
+      if (!i) inicial = pixels
+      expect(Math.abs(pixels / inicial - 1), classe).toBeLessThan(0.15)
+      for (const x of [-0.5, 0.5])
+        for (const z of [-0.5, 0.5]) {
+          const fim = projetar(x, -0.5, z)
+          expect(fim.y < -1 || fim.x > 1, classe).toBe(true)
+        }
+    }
+  }
+  vm.dispose()
 })

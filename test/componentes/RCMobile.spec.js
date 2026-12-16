@@ -67,3 +67,19 @@ describe('RCMobile', () => {
     expect(w.findAll('i[data-nome]').length).toBeGreaterThanOrEqual(8)
   })
 })
+
+it('o analógico respeita o dedo ativo e aceita novo gesto depois da rotação', async () => {
+  const w = montar()
+  const controle = w.get('.rc-mob__stick')
+  const primeiro = { identifier: 1, clientX: 44, clientY: 0 }
+  const segundo = { identifier: 2, clientX: 0, clientY: 44 }
+  await controle.trigger('touchstart', { changedTouches: [primeiro], touches: [primeiro] })
+  await controle.trigger('touchstart', { changedTouches: [segundo], touches: [primeiro, segundo] })
+  await controle.trigger('touchend', { changedTouches: [segundo] })
+  expect(w.emitted('move')).toEqual([[{ x: 1, y: 0 }]])
+  window.dispatchEvent(new Event('orientationchange'))
+  expect(w.emitted('move').at(-1)).toEqual([{ x: 0, y: 0 }])
+  await controle.trigger('touchstart', { changedTouches: [segundo], touches: [segundo] })
+  expect(w.emitted('move').at(-1)).toEqual([{ x: 0, y: 1 }])
+  w.unmount()
+})

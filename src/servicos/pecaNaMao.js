@@ -139,57 +139,20 @@ export const PECAS = Object.freeze({
   ],
 })
 
-/**
- * O ASSENTO de cada classe: onde a peça pousa na mão e quanto ela mede.
- *
- * ⚠️ A ESCALA NÃO É ESTÉTICA, É ENQUADRAMENTO. Com a picareta em escala 1 a
- * cabeça ficava 0.15 acima do punho e mais larga que ele: lia como um machado
- * gigante flutuando ao lado da mão (folha de contato de 24/08/2026). 0.68 põe
- * a cabeça rente ao topo da mão, que está em 0.32.
- *
- * A tocha é a exceção declarada: ela é EMPUNHADA DE PÉ, quase sem inclinação,
- * porque uma tocha deitada não ilumina nada e lê como bastão.
- */
-/**
- * A INCLINAÇÃO CANÔNICA da ferramenta na primeira pessoa: 25°.
- *
- * ⚠️ É O ÂNGULO BRUTO DO ASSENTO, e NÃO o ângulo que se vê na tela. A peça
- * herda a rotação do braço e a torção antes de chegar ao olho, então o valor
- * daqui não se compara com nenhuma referência: quem se compara é a MEDIDA na
- * tela, e ela está travada em `silhuetaDaMao.spec.js`.
- *
- * O alvo saiu de pixel, não de gosto: na foto do founder (15/09/2026, espada de
- * diamante), o eixo principal da espada está a **23,1° da vertical, com a ponta
- * para a direita** — medido por PCA nos 7.392 pixels cianos dela. O preset
- * `item/handheld` do original diz a mesma coisa por outro caminho:
- * `rotation: [0, -90, 25]` em `firstperson_righthand`.
- *
- * Este 1.45 foi calibrado por bisseção contra essa medida e entrega 22,9°. A
- * primeira tentativa usou 0.436 rad (os 25° literais do preset) e deu 8,9° na
- * tela — o erro de tratar um ângulo no meio de uma cadeia de rotações como se
- * fosse o ângulo final.
- *
- * A tocha fica FORA desta regra de propósito: uma tocha na diagonal derrama a
- * chama para o lado, e ela é o único item aqui que se segura como vela.
- */
-export const INCLINACAO = 1.45
+// Coordenadas locais do ponto onde os dedos fecham no cabo. A escala
+// e a rotação se aplicam ao redor desse ponto, inclusive durante o golpe.
+export const INCLINACAO = 0.96
+const ferramenta = (escala, y) => ({ escala, x: -1 / 32, y, rz: INCLINACAO })
 
-/**
- * ⚠️ A ESCALA CAIU PELA METADE NA ONDA 10, e não é ajuste fino: o desenho
- * extrudado tem 16 pixels de lado, ou seja 1,0 de altura, contra ~0,5 das caixas
- * feitas à mão que ele substituiu. Mesma peça na tela, número diferente na
- * tabela — quem compara com a tabela antiga sem ler isto acha que a mão
- * encolheu.
- */
 export const ASSENTOS = Object.freeze({
-  pickaxe: { escala: 0.19, x: 0.012, y: 0.2, z: 0.085, rz: -INCLINACAO },
-  axe: { escala: 0.21, x: 0.012, y: 0.2, z: 0.085, rz: -INCLINACAO },
-  shovel: { escala: 0.22, x: 0.012, y: 0.2, z: 0.085, rz: -INCLINACAO },
-  sword: { escala: 0.23, x: 0.02, y: 0.24, z: 0.085, rz: -INCLINACAO, rx: 0.1 },
-  hoe: { escala: 0.21, x: 0.012, y: 0.2, z: 0.085, rz: -INCLINACAO },
-  shears: { escala: 0.24, x: 0.016, y: 0.24, z: 0.085, rz: -INCLINACAO },
-  igniter: { escala: 0.3, x: 0.016, y: 0.26, z: 0.085, rz: -0.1 },
-  torch: { escala: 0.32, x: 0.022, y: 0.25, z: 0.085, rz: -0.62 },
+  pickaxe: { ...ferramenta(0.51, -0.245), x: 0 },
+  axe: { ...ferramenta(0.51, -0.23), x: 0 },
+  shovel: { ...ferramenta(0.5, -0.24), x: 0 },
+  sword: { ...ferramenta(0.56, -0.33), x: 0 },
+  hoe: { ...ferramenta(0.48, -0.235), x: 0 },
+  shears: { escala: 0.38, x: 0, y: -0.225, rz: INCLINACAO },
+  igniter: { escala: 0.31, x: 0, y: -0.28, rz: 0.44 },
+  torch: { escala: 0.42, x: 0, y: -0.22, rz: 0.22 },
 })
 
 /**
@@ -321,6 +284,43 @@ export function pecaDe(classe) {
   if (extrudadas.has(classe)) return extrudadas.get(classe)
   const desenho = desenhoDe(classe)
   const caixas = desenho ? extrudarSprite(desenho) : (PECAS[classe] ?? null)
+  // O ícone é quadrado. No modelo da mão, alongar somente a lâmina
+  // a partir da guarda preserva o tamanho da empunhadura e do pomo.
+  if (classe === 'sword') {
+    for (const c of caixas) {
+      const topo = c.y + c.h / 2
+      const extra = Math.max(0, topo) * 0.88
+      const base = Math.max(0, c.y - c.h / 2) * 0.88
+      c.y += (extra + base) / 2
+      c.h += extra - base
+      const largura = topo === 0.5 ? 0.38 : 0.76
+      c.x *= largura
+      c.w *= largura
+      c.d *= topo <= 0 ? 1.45 : c.papel === 'metal' ? 1 : 0.62
+    }
+  }
+  if (classe === 'pickaxe') {
+    for (const c of caixas) {
+      c.x *= 0.85
+      c.w *= 0.85
+      c.d *= Math.abs(c.x) > 0.33 ? 0.85 : 1.45
+    }
+  }
+  // As bordas ficam finas e o encaixe central recebe mais volume.
+  if (desenho && classe !== 'pickaxe' && classe !== 'sword') {
+    for (const c of caixas) {
+      if (classe === 'shovel') {
+        c.w *= 0.8
+        c.x *= 0.8
+        const topo = Math.max(0, c.y + c.h / 2)
+        const base = Math.max(0, c.y - c.h / 2)
+        c.y += (topo + base) * 0.15
+        c.h += (topo - base) * 0.3
+      }
+      const centro = Math.abs(c.x) < 0.1
+      c.d *= centro ? 1.55 : c.papel === 'metalClaro' ? 0.7 : 1
+    }
+  }
   extrudadas.set(classe, caixas)
   return caixas
 }

@@ -1,17 +1,9 @@
-// "A tela é de celular?" pela largura, como o RoqueOS responde.
-//
-// Vinha do `useMobileViewport` do RoqueOS, que não viaja com o jogo: ele lê a
-// consulta de uma store do sistema (`stores/roqueos/uiViewport`). A consulta é
-// a mesma de lá, `(max-width: 768px)`, copiada aqui porque fora do RoqueOS não
-// há de onde importá-la; o `jogo check` e a régua do front não deixam o jogo
-// alcançar a store. Se o RoqueOS mudar o corte, o jogo não muda junto: é o
-// preço de o jogo rodar sozinho, e ele fica escrito aqui.
-//
-// A resposta é reativa: girar o aparelho ou redimensionar a janela do RoqueOS
-// abaixo do corte troca o HUD de celular com o jogo aberto, como antes.
+// Em paisagem um telefone ultrapassa 768 px. O ponteiro principal pode ser
+// um mouse conectado, por isso consultamos também os demais dispositivos.
+// A consulta única mantém a mesma resposta no boot e ao girar o aparelho.
 import { onUnmounted, ref } from 'vue'
 
-export const CONSULTA_DE_CELULAR = '(max-width: 768px)'
+export const CONSULTA_DE_CELULAR = '(max-width: 768px), (any-pointer: coarse), (pointer: coarse)'
 
 /** A resposta de agora, sem reatividade. Sem `matchMedia` (jsdom cru), não é celular. */
 export function ehTelaDeCelular(janela = globalThis.window) {

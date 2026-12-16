@@ -6,7 +6,14 @@
     :dir="estado.idioma === 'ar-AR' ? 'rtl' : undefined"
     @contextmenu.prevent
   >
-    <canvas ref="canvasEl" class="ros-roquecraft__canvas" />
+    <canvas
+      ref="canvasEl"
+      class="ros-roquecraft__canvas"
+      @pointerup="entrada.aoSoltarPonteiro"
+      @touchstart.passive="onTouchStart"
+      @touchmove.passive="onTouchMove"
+      @touchend.passive="onTouchEnd"
+    />
 
     <!-- Carregando -->
     <div v-if="loading" class="ros-roquecraft__boot">
@@ -108,7 +115,7 @@
       />
 
       <RCMobile
-        v-if="isMobile && naPartida"
+        v-if="isMobile && naPartida && !pointerLocked"
         :flying="flying"
         :na-agua="naAguaHud"
         :criativo="mode === 'creative'"
@@ -779,7 +786,7 @@ function syncHeld() {
   // Ferramenta e tocha viram PEÇA; qual peça é regra de jogo, e mora no serviço.
   const mao = maoDoItem(it.item, toolOf(it.item), bloco ? blockDef(bloco)?.key : null)
   if (mao) return engine.viewmodel.setHeld(mao)
-  if (!bloco) return engine.viewmodel.setHeld({ kind: 'hand' })
+  if (!bloco) return engine.viewmodel.setHeld({ kind: 'item', icone: icons.value[it.item] })
   // As SEIS camadas de textura do bloco, na ordem +x,-x,+y,-y,+z,-z. A versão
   // anterior mandava `blockLayer: 1` - um número inventado que nem chegava ao
   // shader - e o cubo da mão saía preto (QA de 2026-08-20).
@@ -2377,11 +2384,6 @@ onMounted(async () => {
   window.addEventListener('mouseup', onMouseUp)
   canvasEl.value?.addEventListener('wheel', onWheel, { passive: false })
   canvasEl.value?.addEventListener('webglcontextlost', onContextLost, false)
-  if (isMobile.value) {
-    window.addEventListener('touchstart', onTouchStart, { passive: true })
-    window.addEventListener('touchmove', onTouchMove, { passive: true })
-    window.addEventListener('touchend', onTouchEnd, { passive: true })
-  }
 })
 
 /**
@@ -2440,9 +2442,6 @@ onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   entrada.encerrar()
   window.removeEventListener('mouseup', onMouseUp)
-  window.removeEventListener('touchstart', onTouchStart)
-  window.removeEventListener('touchmove', onTouchMove)
-  window.removeEventListener('touchend', onTouchEnd)
   canvasEl.value?.removeEventListener('mousedown', onMouseDown)
   canvasEl.value?.removeEventListener('wheel', onWheel)
   canvasEl.value?.removeEventListener('webglcontextlost', onContextLost)

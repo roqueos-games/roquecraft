@@ -371,13 +371,32 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
     toqueLongo = null
   }
 
+  // No híbrido não existe a camada "clique para jogar". O clique físico no
+  // canvas assume o mouse; um toque devolve o direcional. O mouse sintetizado
+  // após um toque não é um PointerEvent de tipo mouse.
+  function aoSoltarPonteiro(e) {
+    if (
+      e.pointerType === 'mouse' &&
+      e.button === 0 &&
+      alvo.ehCelular.value &&
+      !ponteiroTravado.value &&
+      !telas.loading.value &&
+      noJogo()
+    )
+      requestLock()
+  }
+
   function onTouchStart(e) {
+    if (!noJogo() || telas.loading.value) return
+    if (ponteiroTravado.value) exitPointerLock()
     // No celular NAO existe pointer lock, e era o `requestLock` que destravava o
     // audio. Resultado: o jogo inteiro rodava mudo no touch. O primeiro toque e
     // o gesto que o navegador exige - e aqui.
     acoes.destravarAudio()
+    const area = alvo.canvas.value?.getBoundingClientRect?.()
+    const limite = (area?.left ?? 0) + (area?.width || window.innerWidth) * FAIXA_DO_DIRECIONAL
     for (const tch of e.changedTouches) {
-      if (tch.clientX < window.innerWidth * FAIXA_DO_DIRECIONAL) continue
+      if (tch.clientX < limite) continue
       if (e.target?.closest?.(ALVOS_DE_HUD)) continue
       toqueDaMira = tch.identifier
       ultimoToque = { x: tch.clientX, y: tch.clientY }
@@ -394,6 +413,7 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
   }
 
   function onTouchMove(e) {
+    if (!noJogo() || telas.loading.value) return
     for (const tch of e.changedTouches) {
       if (tch.identifier !== toqueDaMira) continue
       const s = SENSIBILIDADE_DO_TOQUE * ajustes.sensitivity
@@ -438,6 +458,7 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
     // pode virar um pick block três segundos depois.
     cancelarToqueLongo()
     direcional = { x: 0, y: 0 }
+    if (jogo.construcao) soltarColocar(jogo.construcao)
     correndoPorDuploToque = false
     // A carga do arco também: a janela que perde o foco no meio não atira.
     acoes.soltarArco?.(true)
@@ -457,6 +478,8 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
   // sozinho", que ninguém liga a um listener faltando.
   if (typeof window !== 'undefined') {
     window.addEventListener('blur', soltarComandos)
+    window.addEventListener('orientationchange', soltarComandos)
+    window.screen?.orientation?.addEventListener?.('change', soltarComandos)
     window.addEventListener('touchcancel', soltarComandos, { passive: true })
     window.addEventListener('pointercancel', soltarComandos, { passive: true })
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -476,6 +499,8 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
     soltarComandos()
     if (typeof window !== 'undefined') {
       window.removeEventListener('blur', soltarComandos)
+      window.removeEventListener('orientationchange', soltarComandos)
+      window.screen?.orientation?.removeEventListener?.('change', soltarComandos)
       window.removeEventListener('touchcancel', soltarComandos)
       window.removeEventListener('pointercancel', soltarComandos)
       document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -510,6 +535,7 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
     onMobilePlaceEnd,
     onMobileBreakStart,
     onMobileBreakEnd,
+    aoSoltarPonteiro,
     onTouchStart,
     onTouchMove,
     onTouchEnd,

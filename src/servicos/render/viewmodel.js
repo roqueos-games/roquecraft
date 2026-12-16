@@ -127,19 +127,10 @@ export function createViewModel(renderer) {
   // nenhum: a mão estava desenhada, fora da tela. Por isso existe agora um
   // teste que PROJETA a mão em NDC (viewmodel.spec.js) em vez de conferir só
   // se o objeto está na cena.
-  // Proporção medida, não chutada: com fov 58 e o rig em z=-0.62 a meia-altura
-  // do frustum é 0.344. Um punho de 0.13 ocupava 19% da tela - parecia uma luva
-  // de boxe. 0.095 dá ~14%, que é o que o gênero usa.
-  // PROPORÇÃO DO BRAÇO, medida no original: a caixa do braço lá é 4×12×4
-  // pixels, ou seja 1 : 3 : 1. A nossa primeira versão tinha antebraço 0.085 ×
-  // 0.30 mais um punho mais LARGO que ele (0.095) - dava 1 : 4.6 com um bulbo
-  // na ponta, e lia como um osso, não como um braço.
-  //
-  // Agora a manga e a mão têm a MESMA largura e empilham em 0.32 de altura:
-  // 0.105 : 0.32 = 1 : 3.05. No original também é assim - é UMA caixa só, com
-  // a textura da pele ocupando o topo e a manga o resto. Duas caixas da mesma
-  // largura dão a mesma silhueta e evitam ter que pintar um atlas de skin.
-  const LARGURA = 0.1
+  // Manga mais larga que a palma. A ferramenta mantém seu próprio
+  // tamanho e o ponto de pega fica dentro da mão.
+  const LARGURA = 0.138
+  const PALMA = 0.116
 
   // TORÇÃO: o braço gira em torno do PRÓPRIO eixo. É a linha que separa "braço"
   // de "tábua", e ela custou uma folha de contato inteira pra aparecer.
@@ -163,7 +154,7 @@ export function createViewModel(renderer) {
   braco.rotation.y = TORCAO
   const antebraco = new THREE.Mesh(new THREE.BoxGeometry(LARGURA, 0.215, LARGURA), sleeve)
   antebraco.position.set(0, 0.1075, 0)
-  const mao = new THREE.Mesh(new THREE.BoxGeometry(LARGURA, 0.105, LARGURA), skin)
+  const mao = new THREE.Mesh(new THREE.BoxGeometry(PALMA, 0.105, PALMA), skin)
   mao.position.set(0, 0.2675, 0)
   // ⚠️ MARCADOS. A silhueta do braço precisa ser medida SEM as peças, e elas são
   // filhas dele: o primeiro teste que escrevi somava as caixas de uma espada
@@ -171,7 +162,12 @@ export function createViewModel(renderer) {
   // é mais barata que descobrir isso duas vezes.
   antebraco.userData.braco = true
   mao.userData.braco = true
-  braco.add(antebraco, mao)
+  const punho = new THREE.Mesh(new THREE.BoxGeometry(LARGURA + 0.006, 0.035, LARGURA + 0.006), mat(0x234361, 24))
+  punho.position.y = 0.201
+  const polegar = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.064, 0.042), skin)
+  polegar.position.set(-0.025, 0.28, 0.065)
+  polegar.rotation.z = 0.26
+  braco.add(antebraco, punho, mao, polegar)
   rig.add(braco)
 
   // AS PEÇAS NA MÃO, uma por classe, construídas a partir da tabela.
@@ -188,22 +184,6 @@ export function createViewModel(renderer) {
   // ⚠️ CONSTRUÍDAS SOB DEMANDA e guardadas: montar as oito no boot custaria ~30
   // malhas e materiais que a maioria das partidas nunca mostra, e a mão já é a
   // coisa mais sensível a tempo de primeiro quadro neste arquivo.
-  /**
-   * QUANTO A PEÇA CRESCE EM CIMA DA ESCALA DO ASSENTO.
-   *
-   * ⚠️ ELA EXISTE PORQUE O BRAÇO ENCOLHEU, e a peça é FILHA dele: o teto de
-   * silhueta novo (ver `larguraMax`) derrubou o rig inteiro, e sem esta
-   * compensação a espada saía de 18% da tela para 8%. O que precisava encolher
-   * era o braço, não a ferramenta.
-   *
-   * O número é medido, não escolhido — e foi ajustado por bisseção contra a
-   * catraca de `silhuetaDaMao.spec.js`: em 2.4 a espada empatava com o braço em
-   * 16:9 (razão 0,97) e em 2.6 empatava em 4:3 (1,03). 2.8 é o primeiro valor
-   * em que a ferramenta é maior que o braço nos TRÊS aspectos, que é a inversão
-   * que a referência do founder mostra (lá o braço nem aparece).
-   */
-  const ESCALA_DA_PECA = 2.8
-
   const pecas = new Map()
   let pecaAtual = null
   let classeAtual = null
@@ -236,20 +216,21 @@ export function createViewModel(renderer) {
     if (!desenho) return null
     const grupo = new THREE.Group()
     const cache = {}
+    const a = assentoDe(classe)
     for (const c of desenho) {
       const fazer = MATERIAL_DO_PAPEL[c.papel] || MATERIAL_DO_PAPEL.cabo
       // Um material por papel, e não por caixa: a espada tem cinco caixas de
       // metal e criar cinco materiais iguais é cinco vezes o mesmo upload.
       cache[c.papel] = cache[c.papel] || fazer(tier)
       const m = new THREE.Mesh(new THREE.BoxGeometry(c.w, c.h, c.d), cache[c.papel])
-      m.position.set(c.x, c.y, c.z)
+      m.position.set(c.x - a.x, c.y - a.y, c.z)
       m.rotation.set(c.rx, c.ry, c.rz)
       grupo.add(m)
     }
-    const a = assentoDe(classe)
-    grupo.scale.setScalar(a.escala * ESCALA_DA_PECA)
-    grupo.position.set(a.x, a.y, a.z)
-    grupo.rotation.set(a.rx ?? 0, a.ry ?? 0, a.rz ?? 0)
+    grupo.scale.setScalar(a.escala)
+    grupo.position.set(0, mao.position.y, 0.045)
+    grupo.userData.inclinacao = a.rz
+    grupo.userData.alcance = a.escala * Math.max(...desenho.map(c => c.y - a.y + c.h / 2))
     grupo.visible = false
     braco.add(grupo)
     return grupo
@@ -293,6 +274,7 @@ export function createViewModel(renderer) {
     pecaAtual = g
     classeAtual = classe
     ultimaPonta = pontaDe(g)
+    apontarPeca(0)
   }
 
   // Bloco na mão: cubo com a textura REAL do jogo (o mesmo texture array).
@@ -307,6 +289,40 @@ export function createViewModel(renderer) {
   // A ordem das faces da BoxGeometry (+x, -x, +y, -y, +z, -z, 4 vértices cada)
   // é a MESMA de FACE_LAYERS. Não é coincidência conveniente: é o que permite
   // copiar as camadas por face direto, sem tabela de tradução.
+  // Itens sem modelo usam o próprio recorte do inventário. Só uma textura
+  // fica viva e uma troca rápida de slot invalida o carregamento anterior.
+  let item = null
+  let imagem = null
+  function mostrarItem(url) {
+    if (imagem && imagem.src === url) return
+    if (imagem) imagem.onload = null
+    imagem = null
+    if (item) item.visible = false
+    if (!url) return
+    if (!item) {
+      const mapa = new THREE.Texture()
+      mapa.colorSpace = THREE.SRGBColorSpace
+      mapa.magFilter = THREE.NearestFilter
+      mapa.minFilter = THREE.NearestFilter
+      mapa.generateMipmaps = false
+      item = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.19, 0.19),
+        new THREE.MeshStandardMaterial({ map: mapa, alphaTest: 0.5, side: THREE.DoubleSide }),
+      )
+      item.position.set(0.027, 0.374, 0.012)
+      item.rotation.set(-0.12, -0.22, -0.83)
+      item.visible = false
+      braco.add(item)
+    }
+    imagem = new Image()
+    imagem.onload = () => {
+      item.material.map.image = imagem
+      item.material.map.needsUpdate = true
+      item.visible = true
+    }
+    imagem.src = url
+  }
+
   let blocoMesh = null
   function setBlockMaterial(material) {
     if (blocoMesh) return
@@ -314,8 +330,8 @@ export function createViewModel(renderer) {
     // ao shader e mora com ele.
     const geo = cuboParaVoxel(THREE, 0.125)
     blocoMesh = new THREE.Mesh(geo, material)
-    blocoMesh.position.set(0.05, 0.3, 0.01)
-    blocoMesh.rotation.set(0.2, 0.7, 0.1)
+    blocoMesh.position.set(0.014, 0.383, 0.006)
+    blocoMesh.rotation.set(0.27, 0.32, -0.56)
     blocoMesh.visible = false
     braco.add(blocoMesh)
   }
@@ -344,7 +360,7 @@ export function createViewModel(renderer) {
 
   // Pose de repouso: cotovelo fora do quadro no canto inferior direito, braço
   // inclinado pra dentro (rz) de modo que a mão pouse perto do centro-baixo.
-  const REPOUSO = { z: -0.62, rx: -0.1, ry: -0.16, rz: 0.64 }
+  const REPOUSO = { z: -0.595, rx: -0.1, ry: -0.16, rz: 0.52 }
 
   // ONDE O PUNHO POUSA — em NDC, não em unidades de mundo.
   //
@@ -359,38 +375,10 @@ export function createViewModel(renderer) {
   // Então a âncora vira um ALVO em NDC e `resize()` resolve pra trás quanto
   // vale isso em mundo, com uma escala que limita a largura na tela. Trocar o
   // fov, a distância ou a pose não desalinha mais nada.
-  // Dois alvos, porque em RETRATO o HUD de toque ocupa exatamente o canto onde
-  // a mão pousa: o bloco de botões de ação tem 124×124 px encostado na direita,
-  // 96 px acima da borda de baixo. Medido na folha de contato de 2026-08-24: em
-  // 430×932 só 0.7% da tela mostrava PELE - a mão inteira estava atrás do botão
-  // de pular, e nenhuma sonda numérica reclamou porque o braço continuava
-  // "dentro do quadro". No retrato o punho sobe pra CIMA do bloco de botões e o
-  // antebraço passa por trás deles, que é como o gênero resolve no celular.
-  //
-  // O alvo do retrato é bem mais PRA DENTRO (x 0.10, não 0.44). Subir a mão
-  // por cima do bloco de botões não funciona e a conta explica por quê: o braço
-  // no retrato está em escala 0.63, então tem 0.20 de comprimento, e a regra do
-  // cotovelo (que TEM que sair pela borda de baixo) prende a âncora em
-  // -meiaAltura. Com o cotovelo preso lá embaixo e só 0.20 de braço, o punho
-  // não alcança altura nenhuma - a primeira tentativa de subir foi engolida
-  // pelo clamp e a mão nasceu no mesmo lugar de antes. O que sobra é atravessar
-  // o quadro: o cotovelo entra pela direita e a mão termina à ESQUERDA dos
-  // botões. Num quadro estreito o braço cruza mais largura, e isso é o certo.
-  //
-  // ⚠️ `larguraMax` É SILHUETA PROJETADA, e não a largura da caixa. A versão
-  // anterior media a caixa do braço no plano do PUNHO e chamava isso de "20% da
-  // tela" — mas o cotovelo está bem mais perto da câmera que o punho, e a
-  // perspectiva o infla. Medido em 15/09/2026 projetando os oito cantos de cada
-  // caixa: com `larguraMax: 0.2` o braço ocupava **27,9% em 16:9, 38,0% em 4:3
-  // e 62,4% em retrato**. O teto existia, tinha número, e mentia em três
-  // aspectos diferentes.
-  //
-  // O alvo novo veio da referência do founder (três fotos do jogo original,
-  // 15/09/2026): lá o braço NÃO APARECE atrás da ferramenta, e a ferramenta
-  // ocupa 18% da largura. Um braço mais largo que a ferramenta que ele segura é
-  // o que fazia a nossa mão ler como tronco.
-  const ALVO_LARGO = { x: 0.52, y: -0.52, larguraMax: 0.15 }
-  const ALVO_ESTREITO = { x: 0.1, y: -0.44, larguraMax: 0.2 }
+  // No retrato, reservar a lateral direita para os controles e levantar
+  // o punho sobre a barra de itens. A largura inclui o cotovelo projetado.
+  const ALVO_LARGO = { x: 0.545, y: -0.60, larguraMax: 0.169 }
+  const ALVO_ESTREITO = { x: 0.155, y: -0.50, larguraMax: 0.225 }
   const PUNHO_LOCAL = new THREE.Vector3(0, 0.2675, 0)
 
   /**
@@ -406,7 +394,7 @@ export function createViewModel(renderer) {
     camera.updateMatrixWorld(true)
     let min = Infinity
     let max = -Infinity
-    for (const m of [antebraco, mao]) {
+    for (const m of [antebraco, mao, punho, polegar]) {
       const p = m.geometry.parameters
       for (const sx of [-0.5, 0.5])
         for (const sy of [-0.5, 0.5])
@@ -420,6 +408,7 @@ export function createViewModel(renderer) {
     }
     return (max - min) / 2
   }
+
 
   let anchorX = 0.48
   let anchorY = -0.41
@@ -476,11 +465,13 @@ export function createViewModel(renderer) {
     kind = 'hand',
     tier = 'wood',
     classe = null,
+    icone = null,
     faceLayers = null,
     tint = 0xffffff,
   } = {}) {
     // `peca` cobre ferramenta E tocha: a tocha é bloco no inventário e peça na
     // mão, e é justamente essa distinção que faltava.
+    mostrarItem(kind === 'item' ? icone : null)
     mostrarPeca(kind === 'peca' || kind === 'tool' ? classe || 'pickaxe' : null, tier)
     // Só mostra o cubo com as SEIS camadas resolvidas. Camada -1 significa
     // "não sei que textura é essa" - melhor a mão vazia do que um cubo errado.
@@ -500,8 +491,45 @@ export function createViewModel(renderer) {
     rig.visible = visivel
   }
 
-  // `moving` alimenta o bob de caminhada: a mão sobe e desce junto com o passo.
-  // É o detalhe que separa "modelo grudado na tela" de "braço de alguém".
+  // O eixo +Y da peça vai do cabo à ponta. Em coordenadas de câmera,
+  // -Z entra no mundo. Girar em torno da pega mantém o cabo entre os dedos.
+  const pega = new THREE.Vector3()
+  const inversa = new THREE.Quaternion()
+  const pose = new THREE.Euler(0, 0, 0, 'ZXY')
+  function apontarPeca(golpe) {
+    if (!pecaAtual) return
+    inversa.multiplyQuaternions(rig.quaternion, braco.quaternion)
+    pega.copy(pecaAtual.position).applyQuaternion(braco.quaternion).add(braco.position)
+      .multiplyScalar(escala).applyQuaternion(rig.quaternion).add(rig.position)
+    // No impacto a ponta segue o raio da mira. Aproximar o punho evita
+    // que a ponta recue na tela enquanto o braço avança em profundidade.
+    if (golpe > 0) {
+      const avanco = golpe * golpe * 0.135
+      rig.position.y -= pega.y * avanco
+      pega.y *= 1 - avanco
+    }
+    const rumo = Math.atan2(pega.x, -pega.y)
+    const base = pecaAtual.userData.inclinacao
+    // Descanso na lateral direita. A reserva de espaço considera o
+    // comprimento projetado, inclusive em retrato e em telas quase quadradas.
+    const alcance = pecaAtual.userData.alcance * escala
+    const margem = -pega.z * camera.aspect / camera.projectionMatrix.elements[5] * 0.91 - pega.x
+    const abertura = Math.asin(Math.min(0.6, Math.max(0.12, margem / alcance)))
+    // Reservar espaço para a curva externa da picareta acima dos controles.
+    const repouso = -Math.min(abertura, classeAtual === 'pickaxe' ? 0.32 : base * 0.59)
+    const giro = golpe * golpe * (3 - 2 * golpe)
+    const angulo = repouso + (rumo - repouso) * giro
+    const distancia = Math.hypot(pega.x, pega.y)
+    const impacto = -Math.acos(Math.min(Math.cos(0.74), 0.98 * distancia / alcance))
+    const profundidade = -0.105 + (impacto + 0.105) * giro
+    // Virar a face ao redor do cabo (+Y local) sem inverter a ponta.
+    // Machado e enxada já têm o gume desenhado em -X. Esse lado precisa
+    // entrar no mundo (-Z), inclusive durante o balanço.
+    const gume = classeAtual === 'axe' || classeAtual === 'hoe'
+    pose.set(profundidade, gume ? -0.44 : Math.PI - 0.36, angulo)
+    pecaAtual.quaternion.setFromEuler(pose).premultiply(inversa.invert())
+  }
+
   function update(dt, { moving = false, intensity = 1 } = {}) {
     if (!visivel) return
     if (ativo) {
@@ -541,15 +569,17 @@ export function createViewModel(renderer) {
     // vive do "levanta e desce", vira uma picareta devagar.
     const r = ativo ? RECUO(tSwing) * G.recuo * intensity : 0
     rig.position.set(
-      anchorX + (bx - s * G.x * intensity) * escala,
+      anchorX + (bx - s * G.x * intensity * 1.32) * escala,
       anchorY + (by + s2 * G.y * intensity) * escala,
-      REPOUSO.z + s * G.z * intensity * escala,
+      REPOUSO.z + s * G.z * intensity * escala * 0.35,
     )
     rig.rotation.set(
-      REPOUSO.rx - (s * G.rx - r) * intensity,
-      REPOUSO.ry - s * G.ry * intensity,
-      REPOUSO.rz + s * G.rz * intensity,
+      REPOUSO.rx - (s * G.rx - r) * intensity * 0.26,
+      REPOUSO.ry - s * G.ry * intensity * 0.32,
+      REPOUSO.rz + s * G.rz * intensity * 0.65,
     )
+    // O antebraço é rígido. Só a câmera e o tamanho da tela definem a escala.
+    apontarPeca(s * intensity)
   }
 
   // Desenha DEPOIS do mundo, com o depth zerado: é o que impede o bloco à
@@ -582,7 +612,7 @@ export function createViewModel(renderer) {
    * errado mede outra coisa.
    */
   function posicionarRig(meiaAltura, meiaLargura, alvo) {
-    const punho = PUNHO_LOCAL.clone()
+    const punho = PUNHO_LOCAL.clone().add(braco.position)
       .multiplyScalar(escala)
       .applyEuler(new THREE.Euler(REPOUSO.rx, REPOUSO.ry, REPOUSO.rz))
     anchorX = alvo.x * meiaLargura - punho.x
@@ -593,23 +623,32 @@ export function createViewModel(renderer) {
     rig.position.set(anchorX, anchorY, REPOUSO.z)
   }
 
-  function resize(aspect) {
+  function resize(aspect, altura = Infinity) {
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     const meiaAltura = Math.tan((camera.fov * Math.PI) / 360) * Math.abs(REPOUSO.z)
     const meiaLargura = meiaAltura * aspect
 
-    // ESCALA: teto de largura na tela. Em qualquer quadro mais largo que ~1:1 o
-    // teto não morde (escala 1) e o braço tem o tamanho de sempre; num quadro
-    // estreito ele encolhe até caber nos 20%.
     const alvo = aspect < 1 ? ALVO_ESTREITO : ALVO_LARGO
+    // Deixar a ponta da ferramenta antes da coluna de ações em paisagem.
+    const recuo = aspect >= 1 && altura <= 500
+      ? Math.max(0, Math.min(0.19, 180 / (altura * aspect) - 0.12))
+      : 0
+    // Estender a manga até a borda sem ampliar a mão ou o objeto.
+    const extensao = Math.max(0, Math.min(0.34, (1 / aspect - 1) * 0.24))
+    // A manga mais longa desce quase na vertical nos celulares estreitos.
+    REPOUSO.rz = 0.52 - extensao * 0.85
+    rig.rotation.set(REPOUSO.rx, REPOUSO.ry, REPOUSO.rz)
+    braco.position.y = extensao
+    antebraco.scale.y = 1 + extensao / 0.215
+    antebraco.position.y = (0.215 - extensao) / 2
     // Primeiro palpite pela caixa, como antes — serve de ponto de partida.
     escala = Math.min(1, (alvo.larguraMax * 2 * meiaLargura) / LARGURA_APARENTE)
     rig.scale.setScalar(escala)
     // ⚠️ E DEPOIS TRÊS PASSOS DE PONTO FIXO CONTRA A SILHUETA DE VERDADE. A
     // relação escala → silhueta não é linear (é perspectiva), então não há
     // fórmula fechada; três passos bastam porque o erro cai por um fator de
-    // ~10 a cada um. É barato: só roda no resize, e são 16 pontos por passo.
+    // ~10 a cada um. É barato: só roda no resize, e são 32 pontos por passo.
     for (let i = 0; i < 3; i++) {
       posicionarRig(meiaAltura, meiaLargura, alvo)
       const s = meiaSilhuetaDoBraco()
@@ -619,10 +658,32 @@ export function createViewModel(renderer) {
     }
 
     posicionarRig(meiaAltura, meiaLargura, alvo)
+
+    // A barra e os indicadores têm altura fixa em CSS. Em telas baixas ou
+    // estreitas, subir a palma e prolongar só a manga até fora do quadro.
+    if (altura * aspect < 1040 || altura <= 500) {
+      const folga = aspect < 1 ? 144 : 116
+      const limite = Math.min(-0.26, (2 * folga) / altura - 1)
+      const palma = mao.getWorldPosition(CANTO).project(camera)
+      const subir = Math.max(0, limite - palma.y) * meiaAltura
+      anchorX -= recuo * meiaLargura
+      rig.position.x = anchorX
+      anchorY += subir
+      rig.position.y = anchorY
+      const extra = subir / (escala * Math.cos(REPOUSO.rz))
+      antebraco.scale.y += extra / 0.215
+      antebraco.position.y -= extra / 2
+    }
+
+    // Reserva fixa atrás do punho para o arco inteiro.
+    antebraco.scale.y += 0.2 / 0.215
+    antebraco.position.y -= 0.1
+    apontarPeca(0)
   }
   resize(camera.aspect)
 
   function dispose() {
+    mostrarItem(null)
     scene.traverse((o) => {
       o.geometry?.dispose?.()
       if (o.material?.map) o.material.map.dispose()

@@ -379,4 +379,16 @@ onBeforeUnmount(() => {
     height: var(--rc-toque);
   }
 }
+
+@container visor (max-height: 450px) and (min-width: 481px) {
+  .rc-mini--mobile {
+    top: calc(6px + var(--ros-jogo-safe-top, env(safe-area-inset-top)));
+    left: calc(8px + env(safe-area-inset-left));
+    right: auto;
+  }
+  .rc-mini--mobile .rc-mini__tela {
+    width: 58px;
+    height: 58px;
+  }
+}
 </style>
