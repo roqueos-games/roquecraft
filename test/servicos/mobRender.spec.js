@@ -331,3 +331,23 @@ describe('roquecraft - a flecha aponta pra onde voa', () => {
     layer.dispose()
   })
 })
+
+it('reaproveita a pose distante sem congelar posição ou resposta ao dano', () => {
+  const layer = camada()
+  const mob = mobBase({ x: 60 })
+  const olho = { x: 0, z: 0 }
+  layer.syncMobs([mob], 1 / 60, olho)
+  const e = layer.mobs.get(mob.id)
+  const perna = e.group.userData.andar[0]
+  const angulo = () => perna.mesh.rotation[perna.eixo]
+  const inicial = angulo()
+  mob.x += 0.1
+  mob.hurtFlash = 1
+  layer.syncMobs([mob], 1 / 60, olho)
+  expect(e.group.position.x).toBeGreaterThan(60)
+  expect(e.wasFlash).toBe(true)
+  expect(angulo()).toBe(inicial)
+  layer.syncMobs([mob], 1 / 60, { x: 59, z: 0 })
+  expect(angulo()).not.toBe(inicial)
+  layer.dispose()
+})

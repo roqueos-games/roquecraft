@@ -150,6 +150,26 @@ export function neighborhoodAccessor(nb) {
     y < WORLD_HEIGHT + PAD
 
   return {
+    // Uma passagem contígua por coluna, incluindo a borda de luz e AO.
+    // O caminho genérico continua atendendo outras origens e acessores.
+    copiarSecao(x, y, z, altura, ids, luz) {
+      if (x !== ox || z !== oz || y < 0 || y + altura > WORLD_HEIGHT) return null
+      let destino = 0
+      let ocupada = false
+      for (let lx = -1; lx <= CHUNK_SIZE; lx++) {
+        for (let lz = -1; lz <= CHUNK_SIZE; lz++) {
+          let origem = pidx(lx, y - 1, lz)
+          const interna = lx >= 0 && lx < CHUNK_SIZE && lz >= 0 && lz < CHUNK_SIZE
+          for (let dy = -1; dy <= altura; dy++, origem++, destino++) {
+            const id = blocks[origem]
+            ids[destino] = id
+            luz[destino] = light[origem]
+            if (id && interna && dy >= 0 && dy < altura) ocupada = true
+          }
+        }
+      }
+      return ocupada
+    },
     block(x, y, z) {
       const lx = x - ox
       const lz = z - oz

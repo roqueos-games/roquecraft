@@ -104,6 +104,7 @@
     "spawn": "Procurando um lugar seguro..."
   },
   "error": {
+    "spawn": "O terreno não ficou pronto a tempo.",
     "title": "Não deu para iniciar o RoqueCraft",
     "retry": "Tentar de novo",
     "context": "A placa de vídeo interrompeu o jogo. Feche outras janelas 3D e tente de novo.",
@@ -170,6 +171,7 @@
     "quality": "Qualidade",
     "quality_low": "Baixa",
     "quality_medium": "Média",
+    "efeitosAdaptativos": "Ajustar efeitos para manter a fluidez",
     "quality_high": "Alta",
     "quality_ultra": "Ultra",
     "fov": "Campo de visão",

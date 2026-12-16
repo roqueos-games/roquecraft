@@ -312,6 +312,7 @@ export function buildSavePayload({
           sensitivity: settings.sensitivity,
           autoJump: !!settings.autoJump,
           viewBob: settings.viewBob !== false,
+          efeitosAdaptativos: settings.efeitosAdaptativos === true,
           showStats: !!settings.showStats,
           sound: !!settings.sound,
           minimapa: settings.minimapa !== false,

@@ -95,6 +95,10 @@ await page.waitForTimeout(1500)
 await page.click('.ros-roquecraft__play').catch(() => {})
 await page.waitForTimeout(400)
 const convite = await page.$('.ros-roquecraft__play')
+const cobreMira = await page.evaluate(() => {
+  const r = document.querySelector('.ros-roquecraft__convite')?.getBoundingClientRect()
+  return !!r && r.top <= innerHeight / 2 && r.bottom >= innerHeight / 2
+})
 
 const hotbar = await page.evaluate(() => {
   const barra = document.querySelector('.rc-hud__hotbar')
@@ -104,13 +108,13 @@ const hotbar = await page.evaluate(() => {
   const cobertos = []
   for (const [i, s] of slots.entries()) {
     const b = s.getBoundingClientRect()
-    const alvo = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+    const alvo = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+      .find((el) => !el.closest('.ros-roquecraft__play'))
     // O convite "clique pra jogar" não conta como cobertura: ele é de tela
     // cheia por design e some no pointer lock. Em navegador sem cabeça o lock
     // é recusado ("not valid for pointer lock"), então ele fica na tela e
     // acusaria os nove slots toda rodada. O que se procura aqui é o resto: o
     // dock, um modal esquecido aberto, um overlay com z-index solto.
-    if (alvo?.closest?.('.ros-roquecraft__play')) continue
     if (!alvo || !s.contains(alvo)) {
       cobertos.push({ slot: i, porQuem: alvo?.className?.toString?.().slice(0, 60) || '?' })
     }
@@ -120,7 +124,7 @@ const hotbar = await page.evaluate(() => {
     existe: true,
     slots: slots.length,
     rect: { top: Math.round(r.top), bottom: Math.round(r.bottom), altura: Math.round(r.height) },
-    forapDaTela: r.bottom > window.innerHeight || r.top < 0,
+    foraDaTela: r.bottom > window.innerHeight || r.top < 0,
     dockTopo: dock ? Math.round(dock.top) : null,
     dockOffset: getComputedStyle(document.documentElement).getPropertyValue('--ros-dock-offset'),
     cobertos,
@@ -238,6 +242,9 @@ await page.screenshot({ path: path.join(OUT, '4-inventario.png') })
 // botões de ação de toque continuavam círculos translúcidos de `border-radius:
 // 50%`, a última peça da interface que ainda parecia de outro jogo. Critério
 // que só é medido numa viewport é critério medido pela metade.
+// As medições do desktop estão concluídas. Liberar a GPU antes da outra
+// janela evita que duas cenas 3D disputem o mesmo renderizador de software.
+await ctx.close()
 const ctxM = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
@@ -247,14 +254,17 @@ const ctxM = await browser.newContext({
   locale: 'pt-BR',
 })
 const pageM = await ctxM.newPage()
+pageM.on('pageerror', (e) => erros.push('Celular ' + e.message))
 await pageM.addInitScript(SEED)
 await pageM.goto(`${base}/app`, { waitUntil: 'domcontentloaded' })
 await pageM.waitForFunction(() => !!window.__rosStore, null, { timeout: 30000 })
 await pageM.waitForTimeout(900)
 await pageM.evaluate(() => window.__rosStore.openWindow('roquecraft'))
-await pageM.waitForFunction(() => window.__roquecraft?.state?.ready === true, null, {
+await pageM.waitForFunction(() => window.__roquecraft?.state?.ready === true || document.querySelector('.ros-roquecraft__error'), null, {
   timeout: 90000,
 })
+const falha = await pageM.locator('.ros-roquecraft__error').allTextContents()
+if (falha.length) throw new Error(falha.join(' '))
 await pageM.waitForTimeout(1500)
 const celular = await pageM.evaluate(() => {
   const gordos = []
@@ -295,7 +305,8 @@ await pageM.screenshot({ path: path.join(OUT, '5-celular.png') })
 const relatorio = {
   erros,
   celular,
-  conviteAindaNaTela: !!convite, // se sobrou, a medição da hotbar não vale
+  conviteAindaNaTela: !!convite,
+  cobreMira: !!cobreMira,
   hotbar,
   emJogo: { material: emJogo.material, raiosGordos: emJogo.gordos, comBlur: emJogo.borrados },
   naPausa: { material: naPausa.material, raiosGordos: naPausa.gordos, comBlur: naPausa.borrados },
@@ -308,7 +319,9 @@ server.close()
 
 const reprovou =
   erros.length > 0 ||
+  cobreMira ||
   !hotbar.existe ||
+  hotbar.slots !== 9 ||
   hotbar.cobertos.length > 0 ||
   hotbar.foraDaTela ||
   naPausa.material.length > 0 ||

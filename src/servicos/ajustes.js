@@ -84,6 +84,7 @@ export function aplicarAjustes({ ajustes, detectada, perfis, ehCelular, salvos }
   // dele existir tem que abrir o jogo COM o mapa, e nao sem ele.
   ajustes.minimapa = s.minimapa !== false
   // `showStats` e o oposto: o padrao e DESLIGADO, entao ausencia vira falso.
+  ajustes.efeitosAdaptativos = s.efeitosAdaptativos === true
   ajustes.showStats = !!s.showStats
   if (Number.isFinite(s.music)) ajustes.music = preso(s.music, LIMITES.music)
   return ajustes

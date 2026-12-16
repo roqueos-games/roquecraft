@@ -104,6 +104,7 @@
     "spawn": "安全な場所を探しています..."
   },
   "error": {
+    "spawn": "地形の読み込みがタイムアウトしました。",
     "title": "RoqueCraftを起動できませんでした",
     "retry": "もう一度試す",
     "context": "GPUがゲームを中断しました。他の3Dウィンドウを閉じて再試行してください。",
@@ -170,6 +171,7 @@
     "quality": "画質",
     "quality_low": "低",
     "quality_medium": "中",
+    "efeitosAdaptativos": "滑らかな動作のために効果を自動調整",
     "quality_high": "高",
     "quality_ultra": "ウルトラ",
     "fov": "視野角",

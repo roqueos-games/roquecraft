@@ -112,6 +112,15 @@ describe('shaders do RoqueCraft', () => {
       return shader
     }
 
+    it('filtra as ondulações de chuva à distância e limita o rebote noturno às faces expostas', () => {
+      const { transparent } = createVoxelMaterials(fakeTex(), { quality: 'high' })
+      const { fragmentShader } = compile(transparent)
+      expect(fragmentShader).toContain('fwidth(p.x)')
+      expect(fragmentShader).toContain('rebote * noite * gSkyLevel * vLight.r')
+      expect(fragmentShader).toMatch(/grad \+= agita .*\* detalhe;/)
+      expect(fragmentShader).toMatch(/skyTerm \+= .*noite \* gSkyLevel;/)
+    })
+
     it('substitui todos os includes de que o material depende', () => {
       const { opaque, cutout, transparent, shared } = createVoxelMaterials(fakeTex(), {
         quality: 'high',

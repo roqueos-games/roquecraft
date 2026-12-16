@@ -234,11 +234,15 @@ function surfaceFor(biome, height) {
 function isCave(nz, x, y, z, surfaceY) {
   if (y < 2 || y > surfaceY - 4) return false
   const a = fbm3(nz.caveA, x * 0.014, y * 0.028, z * 0.014, 2)
-  const b = fbm3(nz.caveB, x * 0.014, y * 0.028, z * 0.014, 2)
   // A faixa alarga com a profundidade: caverna estreita perto da superfície,
   // salão largo no fundo (dá progressão de exploração).
   const width = 0.055 + (1 - y / 64) * 0.028
-  if (Math.abs(a) < width && Math.abs(b) < width) return true
+  // Os ruídos são puros e independentes. Fora da primeira faixa o
+  // segundo nunca abre passagem, mas a caverna profunda ainda pode abrir.
+  if (Math.abs(a) < width) {
+    const b = fbm3(nz.caveB, x * 0.014, y * 0.028, z * 0.014, 2)
+    if (Math.abs(b) < width) return true
+  }
   // "queijo": bolhas grandes só bem no fundo
   if (y < 34) {
     const c = fbm3(nz.cheese, x * 0.026, y * 0.04, z * 0.026, 2)
@@ -771,7 +775,18 @@ function runFeatures(nz, blocks, ocx, ocz, bcx, bcz, columnAt) {
 
 // Cache de coluna (altura + bioma) por chunk gerado - as features leem colunas
 // dos 9 chunks vizinhos e recalcular o ruído 9× seria desperdício puro.
+// Os nove vizinhos usados nas divisas se repetem nos chunks seguintes.
+// Só guardar dados puros e limitar o histórico por mundo (48 KiB de arrays).
+const colunasPorMundo = new WeakMap()
 function buildColumnCache(nz, cx, cz) {
+  let recentes = colunasPorMundo.get(nz)
+  if (!recentes) {
+    recentes = new Map()
+    colunasPorMundo.set(nz, recentes)
+  }
+  const chave = `${cx},${cz}`
+  const anterior = recentes.get(chave)
+  if (anterior) return anterior
   const heights = new Int16Array(CHUNK_SIZE * CHUNK_SIZE)
   const biomes = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE)
   for (let lx = 0; lx < CHUNK_SIZE; lx++) {
@@ -783,7 +798,10 @@ function buildColumnCache(nz, cx, cz) {
       biomes[lx * CHUNK_SIZE + lz] = biomeAt(nz, gx, gz, h)
     }
   }
-  return { heights, biomes }
+  const colunas = { heights, biomes }
+  if (recentes.size >= 64) recentes.delete(recentes.keys().next().value)
+  recentes.set(chave, colunas)
+  return colunas
 }
 
 // Gera o conteúdo de um chunk. Retorna `{ blocks, heights, biomes }` - tudo
@@ -823,8 +841,13 @@ export function generateChunkData(nz, cx, cz) {
 
       const ceiling = Math.min(WORLD_HEIGHT - 6, h + 2 + Math.round(rug * 9))
       solidMask.fill(0, 0, ceiling + 2)
-      let maxSolid = bedrockTop - 1
-      for (let y = bedrockTop; y <= ceiling; y++) {
+      // grad3 soma duas coordenadas entre -1 e 1. Interpolação e média
+      // ponderada das oitavas preservam esse limite. A variação da densidade
+      // fica em ±22 * rug. Abaixo dessa faixa a pedra é garantida.
+      const inicio = Math.max(bedrockTop, Math.floor(h - 22 * rug))
+      solidMask.fill(1, bedrockTop, inicio)
+      let maxSolid = inicio - 1
+      for (let y = inicio; y <= ceiling; y++) {
         if (density(nz, gx, y, gz, h, rug) >= 0) {
           solidMask[y] = 1
           maxSolid = y
@@ -872,13 +895,8 @@ export function generateChunkData(nz, cx, cz) {
 
       // Água: só o que está ABERTO pro céu abaixo do nível do mar (uma bolha de
       // ar fechada dentro da montanha não vira lago suspenso).
-      let open = true
-      for (let y = SEA_LEVEL; y > bedrockTop; y--) {
-        if (blocks[base + y] !== AIR) {
-          open = false
-          continue
-        }
-        if (open) blocks[base + y] = ID.water
+      for (let y = SEA_LEVEL; y > bedrockTop && blocks[base + y] === AIR; y--) {
+        blocks[base + y] = ID.water
       }
       if (biome === BIOMES.snowy && blocks[base + SEA_LEVEL] === ID.water) {
         blocks[base + SEA_LEVEL] = ID.ice
@@ -1083,7 +1101,8 @@ export function generateChunkData(nz, cx, cz) {
     }
   }
 
-  return { blocks, heights, biomes }
+  // O cliente pode editar o topo e transferir os buffers ao Worker.
+  return { blocks, heights: heights.slice(), biomes: biomes.slice() }
 }
 
 // ── Ponto de nascimento ─────────────────────────────────────────────────────

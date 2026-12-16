@@ -104,6 +104,7 @@
     "spawn": "Finding a safe place..."
   },
   "error": {
+    "spawn": "Terrain loading timed out.",
     "title": "RoqueCraft could not start",
     "retry": "Try again",
     "context": "The GPU dropped the game context. Close other 3D windows and try again.",
@@ -170,6 +171,7 @@
     "quality": "Quality",
     "quality_low": "Low",
     "quality_medium": "Medium",
+    "efeitosAdaptativos": "Adapt effects for smoother play",
     "quality_high": "High",
     "quality_ultra": "Ultra",
     "fov": "Field of view",

@@ -104,6 +104,7 @@
     "spawn": "Sicherer Ort wird gesucht..."
   },
   "error": {
+    "spawn": "Das Gelände wurde nicht rechtzeitig geladen.",
     "title": "RoqueCraft konnte nicht starten",
     "retry": "Erneut versuchen",
     "context": "Die GPU hat das Spiel unterbrochen. Schließe andere 3D-Fenster und versuche es erneut.",
@@ -170,6 +171,7 @@
     "quality": "Qualität",
     "quality_low": "Niedrig",
     "quality_medium": "Mittel",
+    "efeitosAdaptativos": "Effekte für flüssiges Spielen anpassen",
     "quality_high": "Hoch",
     "quality_ultra": "Ultra",
     "fov": "Sichtfeld",

@@ -255,31 +255,24 @@ export function meshSection(acc, cx, sy, cz) {
   // ── Cópia local da vizinhança da seção ───────────────────────────────────
   const B = new Uint8Array(SS * SS * SW)
   const L = new Uint8Array(SS * SS * SW)
-  let solidCount = 0
-  for (let lx = -1; lx <= CHUNK_SIZE; lx++) {
-    for (let lz = -1; lz <= CHUNK_SIZE; lz++) {
-      for (let ly = -1; ly <= SECTION_HEIGHT; ly++) {
-        const p = si(lx, ly, lz)
-        const id = acc.block(ox + lx, oy + ly, oz + lz)
-        B[p] = id
-        L[p] = acc.light(ox + lx, oy + ly, oz + lz)
-        if (
-          id !== AIR &&
-          lx >= 0 &&
-          lx < CHUNK_SIZE &&
-          lz >= 0 &&
-          lz < CHUNK_SIZE &&
-          ly >= 0 &&
-          ly < SECTION_HEIGHT
-        )
-          solidCount++
+  let ocupada = acc.copiarSecao?.(ox, oy, oz, SECTION_HEIGHT, B, L)
+  if (ocupada == null) {
+    ocupada = false
+    for (let lx = -1; lx <= CHUNK_SIZE; lx++) {
+      for (let lz = -1; lz <= CHUNK_SIZE; lz++) {
+        const interna = lx >= 0 && lx < CHUNK_SIZE && lz >= 0 && lz < CHUNK_SIZE
+        for (let ly = -1; ly <= SECTION_HEIGHT; ly++) {
+          const p = si(lx, ly, lz)
+          const id = acc.block(ox + lx, oy + ly, oz + lz)
+          B[p] = id
+          L[p] = acc.light(ox + lx, oy + ly, oz + lz)
+          if (id !== AIR && interna && ly >= 0 && ly < SECTION_HEIGHT) ocupada = true
+        }
       }
     }
   }
-
+  if (!ocupada) return { opaque: null, cutout: null, transparent: null }
   const buckets = { opaque: makeBucket(), cutout: makeBucket(), transparent: makeBucket() }
-  // seção 100% vazia: nada a malhar (a maioria das seções altas e das fundas)
-  if (!solidCount) return { opaque: null, cutout: null, transparent: null }
 
   // Luz média das 4 células que tocam um vértice, ignorando as opacas.
   // Escreve em `scratch` pra não alocar um array por canto.

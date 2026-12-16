@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.8 (16/12/2026) · Água, fluidez e controles
+
+- A cena reaproveita o terreno já desenhado na refração, corrige a água em telas de alta densidade e evita passes de água quando estão fora da vista.
+- A entrada espera o terreno próximo. O painel mede intervalos reais e os ajustes permitem reduzir efeitos e resolução 3D automaticamente, mantendo a interface nítida.
+- A iluminação noturna preserva detalhes das árvores. Os rostos e chapéus dos aldeões acompanham o giro da cabeça.
+- A barra de itens se adapta às telas estreitas e a mira permanece visível sobre reflexos e durante ações. Fechar o jogo libera também os ouvintes de áudio pendentes.
+- Mantidos os contratos de sala, a leitura dos mundos existentes, o SDK e a versão do Three.
+
 ## 0.1.7 (10/12/2026): fechar o jogo devolve a GPU
 
 - Ao fechar, o jogo chama `renderer.forceContextLoss()` depois de descartar o motor. O `dispose()` libera texturas e buffers, mas o contexto WebGL só morria quando o canvas era coletado, e no iPhone reabrir o jogo antes disso somava dois contextos no processo de conteúdo que o iOS mata por memória. Só ao fechar: a troca de mundo reaproveita o canvas e não pode perder o contexto. Teste em `test/jogoRoqueCraft.spec.js`.

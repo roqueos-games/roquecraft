@@ -159,27 +159,78 @@ $ros-fill-12: var(--ros-fill-12, rgba(255, 255, 255, 0.12));
     position: absolute;
     inset: 0;
     z-index: 15;
+    container-type: size;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: var(--ros-space-2, 8px);
+    justify-content: flex-end;
+    padding: 0;
     border: 0;
-    // Sem backdrop-filter: o blur de 2px (×2 de DPR = 4px reais) borrava a
-    // paisagem inteira atrás do aviso. O texto se lê pelo próprio contraste.
-    background: linear-gradient(180deg, var(--ros-roquecraft-bg-9), var(--ros-roquecraft-bg-10));
-    color: var(--ros-text-100, rgb(255, 255, 255));
+    // O convite continua clicável na tela toda. Preservar a luz da paisagem
+    // no centro e concentrar o contraste na faixa do inventário.
+    background: linear-gradient(
+      180deg,
+      var(--ros-roquecraft-bg-9) 60%,
+      var(--ros-roquecraft-bg-10)
+    );
+    color: var(--rc-texto);
     cursor: pointer;
+
+    &:focus-visible .ros-roquecraft__convite {
+      outline: 2px solid var(--ros-roquecraft-fg-1);
+      outline-offset: 3px;
+    }
+  }
+
+  &__convite {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 14px;
+    box-sizing: border-box;
+    width: min(460px, 92%);
+    margin-bottom: calc(clamp(132px, 19cqh, 190px) + env(safe-area-inset-bottom));
+    padding: 12px 18px 14px;
+    background: color-mix(in srgb, var(--rc-recuo) 91%, transparent);
+    box-shadow:
+      inset 0 2px var(--rc-luz),
+      inset 0 -3px var(--rc-sombra-forte);
+    text-align: start;
+
+    > svg {
+      grid-row: 1 / 3;
+      color: var(--ros-roquecraft-bg-3);
+    }
     strong {
       font-size: var(--ros-text-xl, 18px);
-      text-shadow: 0 2px 10px rgba(var(--ros-black-rgb, 0, 0, 0), 0.75);
+      line-height: 1.25;
     }
-    span {
+    > span {
       font-size: var(--ros-text-sm, 12px);
-      opacity: 0.85;
-      max-width: 340px;
-      text-align: center;
-      text-shadow: 0 1px 6px rgba(var(--ros-black-rgb, 0, 0, 0), 0.8);
+      line-height: 1.5;
+    }
+
+    // Em janelas baixas, manter o atalho de teclado no nome acessível.
+    @container (max-height: 500px) or (max-width: 400px) {
+      width: fit-content;
+      max-width: 94%;
+      padding: 8px 14px 10px;
+      margin-bottom: calc(114px + env(safe-area-inset-bottom));
+      > svg {
+        grid-row: auto;
+        width: 20px;
+        height: 20px;
+      }
+      strong {
+        font-size: var(--ros-text-md, 14px);
+      }
+      > span {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
     }
   }
 

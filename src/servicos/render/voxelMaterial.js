@@ -515,6 +515,9 @@ gBlockLevel = pow(clamp(vLight.b, 0.0, 1.0), 0.72);
 // A licao ja tem nome: multiplicador GLOBAL vaza pra dentro. O que nao vaza e o
 // que ja esta modulado por quanto de ceu a face enxerga.
 vec3 skyTerm = uSkyTint * mix(uShadeFloor, 1.0, gSkyLevel) * uSkyFactor * (1.0 + uClarao * gSkyLevel * 2.6);
+// Rebote frio apenas nas faces com céu. A caverna mantém o piso original.
+float noite = clamp(2.0 * (1.0 - uSkyFactor), 0.0, 1.0);
+skyTerm += vec3(0.055, 0.085, 0.125) * noite * gSkyLevel;
 vec3 voxelLight = max(skyTerm, vec3(uMinLight));
 // AO com forca controlada: a 100% o canto interno some
 diffuseColor.rgb *= voxelLight * mix(1.0, vLight.r, uAoStrength);
@@ -654,18 +657,17 @@ if (gIsWater) {
   // 2,8 s de duracao, entao a chuva comeria todos e o jogador perderia a onda
   // que ele mesmo faz ao nadar. Roubar um efeito pra fazer outro nao e troca.
   //
-  // O barato e o certo aqui e agitar a NORMAL: chuva na agua, vista de longe,
-  // nao e uma colecao de aneis, e a superficie perdendo o espelho. Duas ondas
-  // cruzadas de alta frequencia e fase rapida quebram o reflexo exatamente como
-  // a chuva quebra -- e custa duas linhas de ALU por pixel de agua, so quando
-  // esta chovendo.
+  // Usar a fase das ondas longas para quebrar a grade regular de brilhos
+  // na chuva. Atenuar o detalhe fino quando o pixel cobre boa parte da onda.
   if (uChuva > 0.001) {
-    float bat = uTime * 9.0;
+    float bat = uTime * 8.0;
+    vec2 fase = p + onda.yz * 3.0 + vec2(onda.x, -onda.x) * 2.0;
     vec2 agita = vec2(
-      sin(p.x * 5.7 + bat) * cos(p.y * 4.9 - bat * 1.3),
-      sin(p.y * 6.1 - bat * 1.1) * cos(p.x * 5.3 + bat * 0.7)
+      sin(dot(fase, vec2(5.3, 2.1)) + bat) * cos(dot(fase, vec2(-2.7, 4.1)) - bat * 1.3),
+      sin(dot(fase, vec2(3.2, -5.2)) - bat * 1.1) * cos(dot(fase, vec2(4.8, 2.3)) + bat * 0.7)
     );
-    grad += agita * uChuva * 0.055;
+    float detalhe = 1.0 - smoothstep(0.08, 0.48, max(fwidth(p.x), fwidth(p.y)));
+    grad += agita * uChuva * 0.025 * detalhe;
   }
   // O exagero é deliberado: a onda tem ~8 cm de altura real, e na escala de um
   // bloco de 1 m a inclinação verdadeira não aparece nem na luz nem no fresnel.
@@ -749,7 +751,7 @@ if (gIsWater) {
   // Rugosidade acompanha a espuma: crista espuma, calha espelha. 0.05 (quase
   // espelho) fazia o reflexo do sol estourar em duas bolhas brancas depois do
   // bloom (QA de 2026-08-19).
-  roughnessFactor = mix(0.06, 0.62, gFoam);
+  roughnessFactor = mix(0.06 + 0.13 * uChuva, 0.62, gFoam);
 
   // FRESNEL DE SCHLICK com F0 = 0.02, que é o valor físico da água
   // (n = 1,33 → f0 = (n−1)²/(n+1)² = 0,02; tabela do Filament).
@@ -1058,6 +1060,13 @@ if (gIsLava) {
 // shadow map do sol nao tem como apaga-la.
 totalEmissiveRadiance += texel.rgb * vTint * uBlockTint * gBlockLevel * uBlockGain;
 
+// Preservar a textura dos troncos sob a copa. Este rebote não atravessa
+// pedra e mantém a oclusão dos cantos e a cor de cada material.
+if (!gIsWater && !gIsLava && gDebug < 0.0) {
+  vec3 rebote = texel.rgb * vTint * vec3(0.085, 0.115, 0.165);
+  totalEmissiveRadiance += rebote * noite * gSkyLevel * vLight.r;
+}
+
 // BRILHO DO SOL NA ONDA. É o cacoete visual que mais diz "isto é água": o
 // caminho de cintilância que corre da linha do horizonte até o observador.
 // Vem daqui, e não do specular do MeshStandardMaterial, por dois motivos: o
@@ -1067,7 +1076,7 @@ if (gIsWater) {
   vec3 V = normalize(cameraPosition - vWorldPos);
   vec3 H = normalize(V + uSunDir);
   float glint = pow(max(dot(gWaterN, H), 0.0), 190.0);
-  totalEmissiveRadiance += uSkyTint * glint * 1.8 * uSkyFactor * (1.0 - gFoam * 0.7);
+  totalEmissiveRadiance += uSkyTint * glint * (1.8 - 1.4 * uChuva) * uSkyFactor * (1.0 - gFoam * 0.7);
 }
 `
 

@@ -104,6 +104,7 @@
     "spawn": "Buscando un lugar seguro..."
   },
   "error": {
+    "spawn": "El terreno no se cargó a tiempo.",
     "title": "No se pudo iniciar RoqueCraft",
     "retry": "Intentar de nuevo",
     "context": "La GPU interrumpió el juego. Cierra otras ventanas 3D e inténtalo de nuevo.",
@@ -170,6 +171,7 @@
     "quality": "Calidad",
     "quality_low": "Baja",
     "quality_medium": "Media",
+    "efeitosAdaptativos": "Ajustar efectos para mayor fluidez",
     "quality_high": "Alta",
     "quality_ultra": "Ultra",
     "fov": "Campo de visión",
