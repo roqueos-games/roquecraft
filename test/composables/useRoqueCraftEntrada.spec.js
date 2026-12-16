@@ -739,3 +739,49 @@ describe('toque, mouse e rotação', () => {
     e.encerrar()
   })
 })
+
+describe('jogar no PC sem captura de mouse', () => {
+  it.each(['sem API', 'exceção', 'recusa', 'evento', 'silêncio'])(
+    'libera a partida em caso de %s',
+    async (caso) => {
+      vi.useFakeTimers()
+      const { e, canvas, olho, verbos } = montar()
+      try {
+        if (caso === 'sem API') delete canvas.value.requestPointerLock
+        if (caso === 'exceção')
+          canvas.value.requestPointerLock = () => {
+            throw new Error('bloqueado')
+          }
+        if (caso === 'recusa')
+          canvas.value.requestPointerLock = () => Promise.reject(new Error('negado'))
+        e.requestLock()
+        if (caso === 'evento') document.dispatchEvent(new Event('pointerlockerror'))
+        if (caso === 'silêncio') vi.advanceTimersByTime(1000)
+        await Promise.resolve()
+        expect(e.mouseLivre.value).toBe(true)
+        expect(e.ponteiroTravado.value).toBe(false)
+        expect(e.quebrando()).toBe(false)
+        e.onMouseMove({ target: document.body, movementX: 7, movementY: 0 })
+        expect(olho.yaw).toBe(0)
+        e.onMouseMove({ target: canvas.value, movementX: 7, movementY: 0 })
+        expect(olho.yaw).not.toBe(0)
+        e.onMouseDown({ button: 0 })
+        expect(verbos()).toContain('atacar')
+        e.onMouseUp({ button: 0 })
+        e.exitPointerLock()
+        expect(e.mouseLivre.value).toBe(false)
+      } finally {
+        e.encerrar()
+        vi.useRealTimers()
+      }
+    },
+  )
+  it('ignora a recusa que chega depois de fechar a partida', async () => {
+    const { e, canvas } = montar()
+    canvas.value.requestPointerLock = () => Promise.reject(new Error('recusa tardia'))
+    e.requestLock()
+    e.encerrar()
+    await Promise.resolve()
+    expect(e.mouseLivre.value).toBe(false)
+  })
+})

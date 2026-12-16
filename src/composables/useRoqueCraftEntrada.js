@@ -75,6 +75,15 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
   /** O MESMO mapa que o laco de fisica le. Nao e copia: e a fonte. */
   const teclas = {}
   const ponteiroTravado = ref(false)
+  const mouseLivre = ref(false)
+  let pedido = 0
+  let espera = null
+  function cancelarPedido() {
+    pedido++
+    clearTimeout(espera)
+    espera = null
+    mouseLivre.value = false
+  }
   const posicaoDoMouse = reactive({ x: 0, y: 0 })
 
   /** Bloco sendo minerado agora (`null` = nenhum). Lido pelo passo e pelo HUD. */
@@ -249,16 +258,19 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
   }
 
   // ── Mouse ─────────────────────────────────────────────────────────────────
+  const mouseAtivo = () => ponteiroTravado.value || (mouseLivre.value && noJogo())
+
   function onMouseMove(e) {
     posicaoDoMouse.x = e.clientX
     posicaoDoMouse.y = e.clientY
-    if (!ponteiroTravado.value) return
+    if (!mouseAtivo()) return
+    if (mouseLivre.value && e.target !== alvo.canvas.value) return
     const s = SENSIBILIDADE_DO_MOUSE * ajustes.sensitivity
     girar(e.movementX * s, e.movementY * s)
   }
 
   function onMouseDown(e) {
-    if (!ponteiroTravado.value) return
+    if (!mouseAtivo()) return
     if (e.button === 0) {
       // Bater vem ANTES de quebrar: com uma vaca na mira, o clique tem que
       // acertar a vaca, nao o bloco atras dela.
@@ -292,7 +304,7 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
   }
 
   function onWheel(e) {
-    if (!ponteiroTravado.value) return
+    if (!mouseAtivo()) return
     e.preventDefault()
     // ⚠️ `deltaY > 0 ? 1 : -1` mandava a roda PARADA para trás: o trackpad
     // fecha o gesto com um evento de deltaY ZERO, e o slot voltava um sem o
@@ -304,28 +316,50 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
   }
 
   // ── Ponteiro travado ──────────────────────────────────────────────────────
+  // Com a captura indisponível, o cursor continua limitado à janela.
+  // O gesto que abre a partida nunca é reaproveitado para quebrar um bloco.
+  function onPointerLockError() {
+    if (espera === null) return
+    cancelarPedido()
+    if (!alvo.ehCelular.value && noJogo() && !telas.loading.value && !document.pointerLockElement)
+      mouseLivre.value = true
+  }
+
   function requestLock() {
+    const canvas = alvo.canvas.value
+    if (!canvas) return
+    cancelarPedido()
+    const atual = pedido
+    const recusar = () => {
+      if (pedido === atual) onPointerLockError()
+    }
+    // Alguns WebViews nem retornam uma promessa nem emitem pointerlockerror.
+    espera = setTimeout(recusar, 900)
+    try {
+      if (!canvas.requestPointerLock) recusar()
+      else canvas.requestPointerLock()?.catch?.(recusar)
+    } catch {
+      recusar()
+    }
     try {
       acoes.destravarAudio()
-      // ⚠️ O Chrome moderno devolve uma PROMESSA, e a recusa ("not valid for
-      // pointer lock", gesto ausente, iframe sem permissão) chega como
-      // rejeição — que o `try` não pega. Sem o `catch` era um erro de página
-      // a cada Continuar recusado; a sonda do dragão o filmou.
-      const r = alvo.canvas.value?.requestPointerLock?.()
-      if (r && typeof r.catch === 'function') r.catch(() => {})
     } catch {
-      /* alguns navegadores exigem gesto */
+      // Falha no áudio não bloqueia a entrada.
     }
   }
 
   function exitPointerLock() {
+    cancelarPedido()
     if (document.pointerLockElement === alvo.canvas.value) document.exitPointerLock?.()
   }
 
   function onPointerLockChange() {
-    ponteiroTravado.value = document.pointerLockElement === alvo.canvas.value
+    const tinhaCaptura = ponteiroTravado.value
+    cancelarPedido()
+    ponteiroTravado.value = !!alvo.canvas.value && document.pointerLockElement === alvo.canvas.value
     // perder o lock (Esc do navegador) pausa, como manda o genero
     if (
+      tinhaCaptura &&
       !ponteiroTravado.value &&
       !telas.inventoryOpen.value &&
       !telas.lobbyOpen.value &&
@@ -450,6 +484,7 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
    * o jogo perder a tecla Esc toda vez que alguém trocasse de aba.
    */
   function soltarComandos() {
+    cancelarPedido()
     for (const k of Object.keys(teclas)) delete teclas[k]
     quebrando = false
     minerando = null
@@ -483,6 +518,7 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
     window.addEventListener('touchcancel', soltarComandos, { passive: true })
     window.addEventListener('pointercancel', soltarComandos, { passive: true })
     document.addEventListener('visibilitychange', onVisibilityChange)
+    document.addEventListener('pointerlockerror', onPointerLockError)
   }
 
   /**
@@ -504,12 +540,14 @@ export function useRoqueCraftEntrada({ alvo, ajustes, olhar, telas, jogo, acoes,
       window.removeEventListener('touchcancel', soltarComandos)
       window.removeEventListener('pointercancel', soltarComandos)
       document.removeEventListener('visibilitychange', onVisibilityChange)
+      document.removeEventListener('pointerlockerror', onPointerLockError)
     }
   }
 
   return {
     teclas,
     ponteiroTravado,
+    mouseLivre,
     posicaoDoMouse,
     minerando: () => minerando,
     definirMinerando: (v) => {
