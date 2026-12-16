@@ -70,7 +70,8 @@
 
       <!-- Clique pra jogar (desktop) -->
       <button
-        v-if="!pointerLocked && !isMobile && !telaAberta"
+        v-if="!pointerLocked && !mouseLivre && !isMobile && !telaAberta"
+        type="button"
         class="ros-roquecraft__play"
         @click="requestLock"
       >
@@ -1277,7 +1278,12 @@ function frame(now) {
   perfilQA?.etapa('maoEMira')
   engine.render(perfilQA)
   perfilQA?.marco('primeiroDesenho')
-  if (perfilQA && !loading.value && jogoAtivo() && (pointerLocked.value || isMobile.value)) {
+  if (
+    perfilQA &&
+    !loading.value &&
+    jogoAtivo() &&
+    (pointerLocked.value || mouseLivre.value || isMobile.value)
+  ) {
     perfilQA.marco('controle')
   }
   revelacaoInicial?.desenhou(now)
@@ -1836,6 +1842,7 @@ function closeInventory() {
   cursorStack.value = r.cursor
   craftSlots.value = r.grade
   inventoryOpen.value = !r.coubeTudo // não coube tudo: a janela fica (RC-01)
+  if (r.coubeTudo && naPartida.value && !isMobile.value && !telaAberta.value) requestLock()
   scheduleSave()
 }
 
@@ -2203,6 +2210,7 @@ const entrada = useRoqueCraftEntrada({
 const {
   teclas: keys,
   ponteiroTravado: pointerLocked,
+  mouseLivre,
   posicaoDoMouse: mousePos,
   requestLock,
   exitPointerLock,

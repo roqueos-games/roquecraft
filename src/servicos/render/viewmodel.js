@@ -78,6 +78,7 @@ function grain(hex, seed) {
   return t
 }
 
+import { CORTE_ALPHA_ITEM, volumeDoItem } from './volumeDoItem.js'
 import { assentoDe, golpeDe, pecaDe } from '../pecaNaMao.js'
 import { BRILHO, SOMBRA, tomDoMetal } from '../spriteDoItem.js'
 
@@ -306,16 +307,19 @@ export function createViewModel(renderer) {
       mapa.minFilter = THREE.NearestFilter
       mapa.generateMipmaps = false
       item = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.19, 0.19),
-        new THREE.MeshStandardMaterial({ map: mapa, alphaTest: 0.5, side: THREE.DoubleSide }),
+        new THREE.BufferGeometry(),
+        new THREE.MeshStandardMaterial({ map: mapa, alphaTest: CORTE_ALPHA_ITEM, side: THREE.DoubleSide }),
       )
-      item.position.set(0.027, 0.374, 0.012)
-      item.rotation.set(-0.12, -0.22, -0.83)
+      item.position.set(0.036, 0.303, 0.024)
+      item.rotation.set(-0.09, -0.37, -0.74)
       item.visible = false
       braco.add(item)
     }
     imagem = new Image()
     imagem.onload = () => {
+      const geometria = volumeDoItem(imagem)
+      item.geometry.dispose()
+      item.geometry = geometria
       item.material.map.image = imagem
       item.material.map.needsUpdate = true
       item.visible = true
@@ -328,10 +332,10 @@ export function createViewModel(renderer) {
     if (blocoMesh) return
     // O MESMO cubo do bloco que cai, só menor: a lista de atributos pertence
     // ao shader e mora com ele.
-    const geo = cuboParaVoxel(THREE, 0.125)
+    const geo = cuboParaVoxel(THREE, 0.116)
     blocoMesh = new THREE.Mesh(geo, material)
-    blocoMesh.position.set(0.014, 0.383, 0.006)
-    blocoMesh.rotation.set(0.27, 0.32, -0.56)
+    blocoMesh.position.set(0.052, 0.353, 0.015)
+    blocoMesh.rotation.set(0.62, 0.04, -0.32)
     blocoMesh.visible = false
     braco.add(blocoMesh)
   }

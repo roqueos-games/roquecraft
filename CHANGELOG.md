@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10 (16/12/2026) · Mouse e objetos na mão
+
+- No computador, o clique inicia a partida mesmo quando o navegador recusa a captura do mouse. Fechar o inventário devolve o controle ao jogador.
+- Blocos ficam apoiados na palma e os demais itens ganham volume a partir de suas texturas.
+
 ## 0.1.9 (16/12/2026) · Ferramentas e tela horizontal
 
 - A mão fica mais perto da câmera, com braço rígido e ferramentas redesenhadas que giram em direção à mira durante o uso.
