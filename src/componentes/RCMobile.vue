@@ -116,7 +116,7 @@
 
 <script setup>
 import RCIcon from './RCIcon.vue'
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useTextos } from '../textosDoJogo.js'
 
 defineProps({
@@ -153,6 +153,9 @@ const knobStyle = computed(() => ({
 }))
 
 function onStart(e) {
+  // Um segundo dedo não toma o analógico. Se o SO suprimiu o touchend
+  // na troca de app, o dedo antigo já não figura na lista de toques.
+  if (touchId !== null && Array.from(e.touches).some((t) => t.identifier === touchId)) return
   const t0 = e.changedTouches[0]
   touchId = t0.identifier
   const r = stickEl.value.getBoundingClientRect()
@@ -172,11 +175,25 @@ function onMove(e) {
   }
 }
 
-function onEnd() {
+function onEnd(e) {
+  if (touchId === null) return
+  if (e?.changedTouches && !Array.from(e.changedTouches).some((t) => t.identifier === touchId))
+    return
   touchId = null
   vec.value = { x: 0, y: 0 }
   emit('move', vec.value)
 }
+
+// Ao girar, o centro antigo já não corresponde à posição do analógico.
+onMounted(() => {
+  window.addEventListener('orientationchange', onEnd)
+  window.screen?.orientation?.addEventListener?.('change', onEnd)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('orientationchange', onEnd)
+  window.screen?.orientation?.removeEventListener?.('change', onEnd)
+  onEnd()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -196,6 +213,7 @@ function onEnd() {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  container: controles / size;
 
   &__stick {
     position: absolute;
@@ -324,6 +342,32 @@ function onEnd() {
         inset 0 2px 0 var(--rc-sombra-forte),
         inset 0 -2px 0 var(--rc-luz);
     }
+  }
+}
+// Em paisagem, manter o centro livre para a mira e os atalhos acima das ações.
+// Medir o tamanho do jogo, que pode estar numa janela dentro da tela.
+@container controles (max-height: 450px) {
+  .rc-mob__top {
+    top: calc(6px + var(--ros-jogo-safe-top, env(safe-area-inset-top)));
+    right: calc(8px + env(safe-area-inset-right));
+    gap: 4px;
+  }
+  .rc-mob__actions {
+    gap: 4px;
+    right: calc(8px + env(safe-area-inset-right));
+  }
+  .rc-mob__btn {
+    width: clamp(44px, 13cqh, 54px);
+    height: clamp(44px, 13cqh, 54px);
+  }
+  .rc-mob__stick {
+    left: calc(8px + env(safe-area-inset-left));
+    width: 92px;
+    height: 92px;
+  }
+  .rc-mob__knob {
+    width: 32px;
+    height: 32px;
   }
 }
 </style>

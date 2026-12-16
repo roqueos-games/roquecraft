@@ -65,6 +65,14 @@ function silhueta(vm, raiz, filtro = () => true) {
           v.set(sx * p.width, sy * p.height, sz * p.depth)
           o.localToWorld(v)
           v.project(vm.camera)
+          // A reserva da manga atrás da borda não ocupa pixels na tela.
+          if (v.y < -1) {
+            const topo = o
+              .localToWorld(new THREE.Vector3(sx * p.width, p.height / 2, sz * p.depth))
+              .project(vm.camera)
+            if (topo.y < -1) continue
+            v.lerp(topo, (-1 - v.y) / (topo.y - v.y))
+          }
           minx = Math.min(minx, v.x)
           maxx = Math.max(maxx, v.x)
           miny = Math.min(miny, v.y)

@@ -314,3 +314,27 @@ describe('o tier sai do número, não de quebrar a string', () => {
     expect(tierDe(null, null)).toBe('wood')
   })
 })
+
+it('mantém a lâmina longa, com ponta estreita e espaço para a mão abaixo da guarda', () => {
+  const modelo = pecaDe('sword')
+  const ponta = Math.max(...modelo.map((c) => c.y + c.h / 2))
+  const base = Math.min(...modelo.map((c) => c.y - c.h / 2))
+  expect(ponta).toBeGreaterThan(-base * 1.75)
+  const larguraEm = (y) =>
+    modelo.filter((c) => Math.abs(c.y - y) < c.h / 2).reduce((s, c) => s + c.w, 0)
+  expect(larguraEm(ponta - 0.01)).toBeLessThan(larguraEm(0.35) / 2)
+  expect(larguraEm(-0.09)).toBeGreaterThan(larguraEm(0.35) * 2)
+  expect(larguraEm(assentoDe('sword').y)).toBeGreaterThan(0)
+})
+
+it('as duas pontas da picareta descem em arco a partir do centro', () => {
+  const modelo = pecaDe('pickaxe')
+  const topo = (x) =>
+    Math.max(...modelo.filter((c) => Math.abs(c.x - x) <= c.w / 2).map((c) => c.y + c.h / 2))
+  for (const sinal of [-1, 1]) {
+    const ponta = topo(sinal * 0.4)
+    expect(ponta).toBeGreaterThan(0)
+    expect(topo(sinal * 0.24)).toBeGreaterThan(ponta)
+    expect(topo(0) - ponta).toBeGreaterThan(0.2)
+  }
+})

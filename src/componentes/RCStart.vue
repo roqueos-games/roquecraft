@@ -300,6 +300,13 @@ const saveLabel = computed(() => {
 }
 // A janela do jogo pode ser baixa mesmo numa tela grande. O ícone fica ao
 // lado do título sem reduzir o alvo de toque nem esconder a semente.
+// Deixar o controle de saída do host livre na lateral ao girar o telefone.
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  .rc-start {
+    padding-left: calc(60px + env(safe-area-inset-left));
+    padding-right: calc(20px + env(safe-area-inset-right));
+  }
+}
 @container capa (max-height: 540px) and (min-width: 430px) {
   .rc-start {
     &__brand {

@@ -475,7 +475,7 @@ export async function createEngine({
   // O aspecto TEM que ser dado agora. Nascendo em 1 e só corrigindo no primeiro
   // resize, a mão fica fora do quadro numa tela larga - e "a mão não aparece"
   // parece bug de render, não de câmera (QA de 2026-08-20).
-  viewmodel.resize(camera.aspect)
+  viewmodel.resize(camera.aspect, h)
 
   // ── Registro de malhas de seção ───────────────────────────────────────────
   // "cx,sy,cz" → { opaque?, cutout?, transparent? } (THREE.Mesh)
@@ -778,7 +778,7 @@ export async function createEngine({
       fxaaPass.material.uniforms.resolution.value.set(1 / (cw * pr), 1 / (ch * pr))
     }
     if (ssaoPass) ssaoPass.setSize(cw, ch)
-    viewmodel.resize(cw / ch)
+    viewmodel.resize(cw / ch, ch)
   }
 
   // ── Frame ─────────────────────────────────────────────────────────────────

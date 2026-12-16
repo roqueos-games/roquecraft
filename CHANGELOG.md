@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9 (16/12/2026) · Ferramentas e tela horizontal
+
+- A mão fica mais perto da câmera, com braço rígido e ferramentas redesenhadas que giram em direção à mira durante o uso.
+- Em celulares, os controles de toque continuam disponíveis ao girar a tela e a partida dispensa o clique para capturar o mouse.
+
 ## 0.1.8 (16/12/2026) · Água, fluidez e controles
 
 - A cena reaproveita o terreno já desenhado na refração, corrige a água em telas de alta densidade e evita passes de água quando estão fora da vista.
