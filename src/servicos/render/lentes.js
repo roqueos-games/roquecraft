@@ -89,11 +89,26 @@ export function giroDoOlhar(dYaw, dPitch, dt) {
   return Math.hypot(y, dPitch) / dt
 }
 
+/**
+ * Abaixo disto, descendo para zero, a mola ENCOSTA no zero.
+ *
+ * ⚠️ UMA MOLA EXPONENCIAL NUNCA CHEGA A ZERO. Com a câmera parada ela guardava
+ * um resíduo (0,0022 medido pela sonda das lentes em 20/12/2026, força 0,00002
+ * no uniforme) que deixava o passe LIGADO: a tela inteira lida e escrita outra
+ * vez por um borrão de fração de pixel. 0,02 vale 0,00018 de UV, um quinto de
+ * pixel a 1280 e meio pixel na largura do iPhone: invisível, e por isso zero.
+ */
+export const BORRAO_DESPREZIVEL = 0.02
+
 /** Passo da mola: aproxima `atual` de `alvo` com a constante de tempo `tau`. */
 export function passoDoBorrao(atual, alvo, dt, tau = TAU_BORRAO) {
   if (!(dt > 0) || !(tau > 0)) return alvo
   const k = 1 - Math.exp(-dt / tau)
-  return atual + (alvo - atual) * k
+  const proximo = atual + (alvo - atual) * k
+  // Só na DESCIDA para o repouso: subindo, um borrão pequeno é o começo do giro
+  // e tem que aparecer suave, não em degrau.
+  if (alvo <= 0 && proximo < BORRAO_DESPREZIVEL) return 0
+  return proximo
 }
 
 /**

@@ -37,6 +37,25 @@
         0.809
       ],
       "vertices": 6652
+    },
+    {
+      "quando": "2026-12-20T11:51:48.789Z",
+      "commit": "f220b7c",
+      "maquina": {
+        "plataforma": "darwin",
+        "arquitetura": "arm64",
+        "cpu": "Apple M5 Max",
+        "node": "v22.23.2"
+      },
+      "msPorSecao": 0.756,
+      "rodadas": [
+        0.942,
+        0.749,
+        0.754,
+        0.763,
+        0.756
+      ],
+      "vertices": 6652
     }
   ]
 }

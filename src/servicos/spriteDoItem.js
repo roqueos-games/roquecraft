@@ -185,14 +185,20 @@ export const DESENHOS = Object.freeze({
     '.......CC.......',
     '................',
   ],
+  // ⚠️ A TOCHA É UMA HASTE, E A CHAMA NÃO PASSA DE QUATRO PIXELS. A versão
+  // anterior abria a chama em seis pixels com uma faixa de metal de quatro, e
+  // na mão a peça media 6 × 16: altura sobre largura 2,67, que a sonda do goal
+  // 20 lê como cubo e o founder leu como "bloco amarelo" em 15/09/2026. O
+  // gênero desenha a tocha como um poste de dois pixels com a ponta acesa; aqui
+  // a chama afina para cima e nunca passa de quatro colunas (16/4 = 4 > 3).
   torch: [
-    '........f.......',
+    '.......f........',
     '.......ff.......',
-    '.....f.fff......',
-    '.....ffff.f.....',
-    '.....ffbbff.....',
+    '......fff.......',
+    '......ffff......',
     '......fbbf......',
-    '......-##-......',
+    '......fbbf......',
+    '.......bb.......',
     '.......oo.......',
     '.......cC.......',
     '.......cC.......',

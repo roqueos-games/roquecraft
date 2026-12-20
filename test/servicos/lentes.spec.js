@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   BORRAO_DO_GIRO_SHADER,
+  BORRAO_DESPREZIVEL,
   BORRAO_MAXIMO,
   DESFOQUE_CHEIO_EM,
   DESFOQUE_MAXIMO,
@@ -93,6 +94,18 @@ describe('as lentes', () => {
     for (let i = 0; i < 3; i++) v = passoDoBorrao(v, 0, 1 / 60)
     expect(v).toBeGreaterThan(0.1)
     expect(v).toBeLessThan(0.9)
+  })
+
+  it('⚠️ parada, a mola chega a ZERO e não fica num resíduo', () => {
+    // A sonda das lentes pegou o passe ligado com a câmera parada (força
+    // 0,00002): exponencial pura nunca encosta no zero.
+    let v = 0.5
+    for (let i = 0; i < 120; i++) v = passoDoBorrao(v, 0, 1 / 60)
+    expect(v, 'a mola parou num resíduo e deixa o passe ligado').toBe(0)
+    // Subindo, um valor pequeno NÃO é cortado: é o começo do giro.
+    expect(passoDoBorrao(0, 0.01, 1 / 60)).toBeGreaterThan(0)
+    expect(passoDoBorrao(0.022, 0, 1 / 60), 'cruzou o corte descendo e não zerou').toBe(0)
+    expect(BORRAO_DESPREZIVEL * BORRAO_MAXIMO, 'o corte tem que ser invisível').toBeLessThan(0.0004)
   })
 
   it('dt zero não trava nem estoura a mola', () => {
