@@ -33,8 +33,7 @@ import { FIM_DO_RECUO, recuoDeGolpe } from '../../src/servicos/anim.js'
 import { toolOf } from '../../src/servicos/items.js'
 
 /** A caixa envolvente da peça, em unidades do viewmodel. */
-const envolvente = (classe) => {
-  const cx = PECAS[classe]
+const envolvente = (classe, cx = PECAS[classe]) => {
   const eixo = (k, tam) => {
     let min = Infinity
     let max = -Infinity
@@ -134,6 +133,13 @@ describe('duas classes não têm a mesma silhueta', () => {
     // tocha tem que ser muito mais alta que larga.
     const e = envolvente('torch')
     expect(e.y.tam / e.x.tam, 'a tocha está cúbica outra vez').toBeGreaterThan(3)
+    // ⚠️ E A PEÇA QUE CHEGA NA MÃO, não só a tabela. Desde a 0.1.9 a mão monta
+    // a tocha pelo desenho extrudado (`pecaDe`), e a tabela `PECAS` ficou de
+    // recuo: este teste seguiu verde com a tocha da mão em 6 × 16 (h/l 2,67),
+    // que a sonda do goal 20 reprovou no jogo carregado.
+    const naMao = envolvente('torch', pecaDe('torch'))
+    const largura = Math.max(naMao.x.tam, naMao.z.tam)
+    expect(naMao.y.tam / largura, 'a tocha NA MÃO está cúbica outra vez').toBeGreaterThan(3)
     expect(
       PECAS.torch.some((c) => c.papel === 'chama'),
       'a tocha não tem chama',

@@ -1133,7 +1133,9 @@ export async function createEngine({
       // continua lendo e escrevendo a tela inteira — é o custo cheio por um
       // efeito invisível, e num jogo que já mede o orçamento de quadro isso é
       // pior que não ter o efeito.
-      borraoDoGiroPass.enabled = reducao === 0 && fx.borraoDoGiro && borraoAtual > 0.002
+      // A mola encosta no zero no repouso (`BORRAO_DESPREZIVEL`), então parado é
+      // zero de verdade e o passe sai da cadeia.
+      borraoDoGiroPass.enabled = reducao === 0 && fx.borraoDoGiro && borraoAtual > 0
     }
     if (dofPass) {
       dofPass.uniforms.tDepth.value = depthDaCena
