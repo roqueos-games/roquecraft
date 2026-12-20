@@ -54,9 +54,9 @@ git push origin v0.1.4
 ```
 
 Then, in `roqueos-front`, the pin `"@roqueos-games/roquecraft": "github:roqueos-games/roquecraft#v<version>"`
-is bumped and reviewed. Nothing here reaches players until that bump. `v0.1.4` above is an
-example. On 18/11/2026 `package.json` says 0.1.3 and the last CHANGELOG section is 0.1.2: the 0.1.3
-release (the new cover and icon) has no CHANGELOG section.
+is bumped and reviewed. Nothing here reaches players until that bump and the RoqueOS deploy
+(`yarn deploy` in `roqueos-front`). `v0.1.4` above is an example; on 20/12/2026 the current version
+is 0.1.11, and every version from 0.1.4 on has its CHANGELOG section.
 
 Visible changes do not close without the game actually open (`yarn dev`) and a screenshot; GPU
 changes only with evidence on a real iPhone ([`CLAUDE.md`](../CLAUDE.md)).
@@ -102,5 +102,7 @@ RoqueOS's responsibility, not this repo's.
 | mesher ledger    | at most 21 days old, not slower      | `qa/bench-mesher.json`            |
 | `jogo check`     | `ok, o repo cumpre o contrato.`      | `yarn jogo:check`                 |
 
-Measured on 18/11/2026: the sweep is from 30/09/2026 (103 green, 4 human) and the mesher ledger
-from 30/09/2026 (1.005 ms per section on an Apple M5 Max), so both freshness rules are red.
+Measured on 20/12/2026: the sweep is from that day (103 green, 4 human, 0 red) and the mesher
+ledger too (0.756 ms per section on an Apple M5 Max, ceiling 0.890). `qa-roquecraft-gravidade`
+is intermittent: it failed once in the full sweep and once in seventeen solo runs (the falling-sand
+trap closes on a different frame under load), and passed when re-swept alone.

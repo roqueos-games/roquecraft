@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.11 (20/12/2026) · Tocha fina e lente parada
+
+- A tocha na mão volta a ser uma haste: a chama afina para cima e não passa de quatro pixels, e a peça mede 4 × 16 em vez de 6 × 16. O teste de unidade passa a medir a peça que chega na mão, e não só a tabela de recuo.
+- Com a câmera parada, o borrão do giro chega a zero e o passe sai da cadeia, em vez de reler a tela inteira com força 0,00002.
+- Varredura das sondas e ledger do mesher regravados.
+
 ## 0.1.10 (16/12/2026) · Mouse e objetos na mão
 
 - No computador, o clique inicia a partida mesmo quando o navegador recusa a captura do mouse. Fechar o inventário devolve o controle ao jogador.

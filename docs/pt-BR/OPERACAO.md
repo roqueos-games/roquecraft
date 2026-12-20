@@ -55,9 +55,9 @@ git push origin v0.1.4
 ```
 
 Depois, no `roqueos-front`, o pin `"@roqueos-games/roquecraft": "github:roqueos-games/roquecraft#v<versão>"`
-sobe e é revisado. Nada daqui chega ao jogador antes disso. O `v0.1.4` acima é exemplo. Em
-18/11/2026 o `package.json` diz 0.1.3 e a última seção do CHANGELOG é a 0.1.2: a versão 0.1.3 (a capa
-e o ícone novos) não tem seção no CHANGELOG.
+sobe e é revisado. Nada daqui chega ao jogador antes disso e do deploy do RoqueOS (`yarn deploy` no
+`roqueos-front`). O `v0.1.4` acima é exemplo; em 20/12/2026 a versão atual é a 0.1.11, e toda versão
+desde a 0.1.4 tem sua seção no CHANGELOG.
 
 Mudança visível não fecha sem o jogo aberto de verdade (`yarn dev`) e um print; mudança de GPU só com
 evidência num iPhone de verdade ([`CLAUDE.md`](../../CLAUDE.md)).
@@ -103,5 +103,7 @@ responsabilidade do RoqueOS, não deste repo.
 | ledger do mesher     | até 21 dias, sem ficar mais lento   | `qa/bench-mesher.json`            |
 | `jogo check`         | `ok, o repo cumpre o contrato.`     | `yarn jogo:check`                 |
 
-Medido em 18/11/2026: a varredura é de 30/09/2026 (103 verdes, 4 humanas) e o ledger do mesher, de
-30/09/2026 (1,005 ms por seção num Apple M5 Max); as duas regras de frescor estão vermelhas.
+Medido em 20/12/2026: a varredura é desse dia (103 verdes, 4 humanas, 0 vermelhas) e o ledger do
+mesher também (0,756 ms por seção num Apple M5 Max, teto 0,890). A `qa-roquecraft-gravidade` é
+intermitente: reprovou uma vez na varredura inteira e uma em dezessete rodadas sozinha (a armadilha da
+areia caindo fecha em outro quadro com a máquina carregada) e passou varrida de novo sozinha.
