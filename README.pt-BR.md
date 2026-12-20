@@ -89,7 +89,7 @@ Como as peças se ligam, com os fluxos em diagrama de sequência, está em
 
 ## Estado do projeto e limites
 
-Versão 0.1.3 ([`package.json`](package.json)), pinada pelo RoqueOS pela tag exata `v0.1.3`.
+Versão 0.1.12 ([`package.json`](package.json)), pinada pelo RoqueOS pela tag exata `v0.1.12`.
 Medido em 18/11/2026 num contêiner Linux: o `yarn verificar` está vermelho. `yarn lint`,
 `yarn format:check` e `yarn jogo:check` passam; o `yarn test` reprova 4 de 3572 testes, dois porque
 a varredura das sondas e o ledger do mesher passaram de 21 dias e dois tetos de tempo do

@@ -56,7 +56,7 @@ git push origin v0.1.4
 
 Depois, no `roqueos-front`, o pin `"@roqueos-games/roquecraft": "github:roqueos-games/roquecraft#v<versão>"`
 sobe e é revisado. Nada daqui chega ao jogador antes disso e do deploy do RoqueOS (`yarn deploy` no
-`roqueos-front`). O `v0.1.4` acima é exemplo; em 20/12/2026 a versão atual é a 0.1.11, e toda versão
+`roqueos-front`). O `v0.1.4` acima é exemplo; em 20/12/2026 a versão atual é a 0.1.12, e toda versão
 desde a 0.1.4 tem sua seção no CHANGELOG.
 
 Mudança visível não fecha sem o jogo aberto de verdade (`yarn dev`) e um print; mudança de GPU só com
