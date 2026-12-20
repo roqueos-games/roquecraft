@@ -1,6 +1,6 @@
 {
   "_porque": "Ver qa/qa-sondas.mjs e test/arquitetura/sondas-varridas.spec.js",
-  "varridoEm": "2026-11-25T21:57:44.427Z",
+  "varridoEm": "2026-12-20T11:03:03.834Z",
   "totais": {
     "verde": 103,
     "humana": 4
@@ -9,636 +9,636 @@
     "qa-roquecraft": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 151,
-      "quando": "2026-11-25T22:43:40.250Z"
+      "segundos": 142,
+      "quando": "2026-12-20T11:45:45.513Z"
     },
     "qa-roquecraft-agua": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 26,
-      "quando": "2026-11-25T21:58:10.403Z"
+      "segundos": 23,
+      "quando": "2026-12-20T11:03:26.774Z"
     },
     "qa-roquecraft-alcapao": {
       "estado": "verde",
       "exit": 0,
       "segundos": 13,
-      "quando": "2026-11-25T21:58:23.624Z"
+      "quando": "2026-12-20T11:03:39.671Z"
     },
     "qa-roquecraft-aldeao": {
       "estado": "verde",
       "exit": 0,
       "segundos": 5,
-      "quando": "2026-11-25T21:58:28.720Z"
+      "quando": "2026-12-20T11:03:44.883Z"
     },
     "qa-roquecraft-aldeia": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 15,
-      "quando": "2026-11-25T21:58:43.674Z"
+      "segundos": 14,
+      "quando": "2026-12-20T11:03:59.080Z"
     },
     "qa-roquecraft-amostras": {
       "estado": "verde",
       "exit": 0,
       "segundos": 1,
-      "quando": "2026-11-25T21:58:44.231Z"
+      "quando": "2026-12-20T11:03:59.664Z"
     },
     "qa-roquecraft-arco": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 12,
-      "quando": "2026-11-25T21:58:56.301Z"
+      "segundos": 11,
+      "quando": "2026-12-20T11:04:10.748Z"
     },
     "qa-roquecraft-armadura": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 12,
-      "quando": "2026-11-25T21:59:08.022Z"
+      "segundos": 11,
+      "quando": "2026-12-20T11:04:21.939Z"
     },
     "qa-roquecraft-auditoria": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 66,
-      "quando": "2026-11-25T22:00:13.583Z"
+      "segundos": 63,
+      "quando": "2026-12-20T11:05:25.368Z"
     },
     "qa-roquecraft-cachoeira": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 25,
-      "quando": "2026-11-25T22:00:38.437Z"
+      "segundos": 22,
+      "quando": "2026-12-20T11:05:47.081Z"
     },
     "qa-roquecraft-cama": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 30,
-      "quando": "2026-11-25T22:01:47.519Z"
+      "segundos": 28,
+      "quando": "2026-12-20T11:06:50.717Z"
     },
     "qa-roquecraft-cama-forma": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 39,
-      "quando": "2026-11-25T22:01:17.743Z"
+      "segundos": 36,
+      "quando": "2026-12-20T11:06:22.842Z"
     },
     "qa-roquecraft-caule": {
       "estado": "verde",
       "exit": 0,
       "segundos": 9,
-      "quando": "2026-11-25T22:01:56.690Z"
+      "quando": "2026-12-20T11:06:59.751Z"
     },
     "qa-roquecraft-caustica": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 19,
-      "quando": "2026-11-25T22:02:15.198Z"
+      "segundos": 17,
+      "quando": "2026-12-20T11:07:17.064Z"
     },
     "qa-roquecraft-cavar": {
       "estado": "verde",
       "exit": 0,
       "segundos": 8,
-      "quando": "2026-11-25T22:02:22.932Z"
+      "quando": "2026-12-20T11:07:24.916Z"
     },
     "qa-roquecraft-cerca": {
       "estado": "verde",
       "exit": 0,
       "segundos": 18,
-      "quando": "2026-11-25T22:02:41.414Z"
+      "quando": "2026-12-20T11:07:43.179Z"
     },
     "qa-roquecraft-ceu": {
       "estado": "verde",
       "exit": 0,
       "segundos": 2,
-      "quando": "2026-11-25T22:02:43.853Z"
+      "quando": "2026-12-20T11:07:45.415Z"
     },
     "qa-roquecraft-ceu-fotos": {
       "estado": "humana",
-      "quando": "2026-11-25T21:57:44.427Z"
+      "quando": "2026-12-20T11:03:03.834Z"
     },
     "qa-roquecraft-ceu-pos": {
       "estado": "humana",
-      "quando": "2026-11-25T21:57:44.427Z"
+      "quando": "2026-12-20T11:03:03.834Z"
     },
     "qa-roquecraft-chuva": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 41,
-      "quando": "2026-11-25T22:03:24.479Z"
+      "segundos": 39,
+      "quando": "2026-12-20T11:08:24.002Z"
     },
     "qa-roquecraft-cidade": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 23,
-      "quando": "2026-11-25T22:03:47.426Z"
+      "segundos": 22,
+      "quando": "2026-12-20T11:08:45.664Z"
     },
     "qa-roquecraft-coerencia": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 7,
-      "quando": "2026-11-25T22:03:54.108Z"
+      "segundos": 6,
+      "quando": "2026-12-20T11:08:52.058Z"
     },
     "qa-roquecraft-colisao": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 36,
-      "quando": "2026-11-25T22:04:30.065Z"
+      "segundos": 34,
+      "quando": "2026-12-20T11:09:25.953Z"
     },
     "qa-roquecraft-combate": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 11,
-      "quando": "2026-11-25T22:04:40.619Z"
+      "segundos": 10,
+      "quando": "2026-12-20T11:09:36.315Z"
     },
     "qa-roquecraft-console-limpo": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 64,
-      "quando": "2026-11-25T22:05:44.600Z"
+      "segundos": 63,
+      "quando": "2026-12-20T11:10:39.542Z"
     },
     "qa-roquecraft-construcao": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 34,
-      "quando": "2026-11-25T22:06:18.878Z"
+      "segundos": 33,
+      "quando": "2026-12-20T11:11:12.234Z"
     },
     "qa-roquecraft-construir": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 9,
-      "quando": "2026-11-25T22:06:27.767Z"
+      "segundos": 8,
+      "quando": "2026-12-20T11:11:20.142Z"
     },
     "qa-roquecraft-contorno": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 23,
-      "quando": "2026-11-25T22:07:45.267Z"
+      "segundos": 22,
+      "quando": "2026-12-20T11:12:34.809Z"
     },
     "qa-roquecraft-contorno-submerso": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 55,
-      "quando": "2026-11-25T22:07:22.703Z"
+      "segundos": 53,
+      "quando": "2026-12-20T11:12:13.278Z"
     },
     "qa-roquecraft-creeper": {
       "estado": "verde",
       "exit": 0,
       "segundos": 10,
-      "quando": "2026-11-25T22:07:55.230Z"
+      "quando": "2026-12-20T11:12:44.692Z"
     },
     "qa-roquecraft-criativo": {
       "estado": "verde",
       "exit": 0,
       "segundos": 13,
-      "quando": "2026-11-25T22:08:08.641Z"
+      "quando": "2026-12-20T11:12:57.593Z"
     },
     "qa-roquecraft-dragao": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 19,
-      "quando": "2026-11-25T22:08:28.140Z"
+      "segundos": 20,
+      "quando": "2026-12-20T11:13:17.131Z"
     },
     "qa-roquecraft-efeitos": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 29,
-      "quando": "2026-11-25T22:08:56.758Z"
+      "segundos": 28,
+      "quando": "2026-12-20T11:13:45.450Z"
     },
     "qa-roquecraft-encanto": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 21,
-      "quando": "2026-11-25T22:09:17.357Z"
+      "segundos": 20,
+      "quando": "2026-12-20T11:14:05.348Z"
     },
     "qa-roquecraft-enterrado": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 11,
-      "quando": "2026-11-25T22:09:28.149Z"
+      "segundos": 9,
+      "quando": "2026-12-20T11:14:14.430Z"
     },
     "qa-roquecraft-entrada": {
       "estado": "verde",
       "exit": 0,
       "segundos": 42,
-      "quando": "2026-11-25T22:10:10.458Z"
+      "quando": "2026-12-20T11:14:56.592Z"
     },
     "qa-roquecraft-escada": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 47,
-      "quando": "2026-11-25T22:10:57.312Z"
+      "segundos": 45,
+      "quando": "2026-12-20T11:15:41.099Z"
     },
     "qa-roquecraft-escape": {
       "estado": "verde",
       "exit": 0,
       "segundos": 6,
-      "quando": "2026-11-25T22:11:03.299Z"
+      "quando": "2026-12-20T11:15:47.008Z"
     },
     "qa-roquecraft-escudo": {
       "estado": "verde",
       "exit": 0,
       "segundos": 24,
-      "quando": "2026-11-25T22:11:27.630Z"
+      "quando": "2026-12-20T11:16:10.861Z"
     },
     "qa-roquecraft-faces": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 65,
-      "quando": "2026-11-25T22:12:32.732Z"
+      "segundos": 60,
+      "quando": "2026-12-20T11:17:10.409Z"
     },
     "qa-roquecraft-fim": {
       "estado": "verde",
       "exit": 0,
       "segundos": 16,
-      "quando": "2026-11-25T22:12:48.583Z"
+      "quando": "2026-12-20T11:17:26.206Z"
     },
     "qa-roquecraft-flecha": {
       "estado": "verde",
       "exit": 0,
       "segundos": 16,
-      "quando": "2026-11-25T22:13:04.757Z"
+      "quando": "2026-12-20T11:17:42.281Z"
     },
     "qa-roquecraft-fluxo": {
       "estado": "verde",
       "exit": 0,
       "segundos": 16,
-      "quando": "2026-11-25T22:13:21.129Z"
+      "quando": "2026-12-20T11:17:58.242Z"
     },
     "qa-roquecraft-forno": {
       "estado": "verde",
       "exit": 0,
       "segundos": 38,
-      "quando": "2026-11-25T22:13:59.514Z"
+      "quando": "2026-12-20T11:18:36.309Z"
     },
     "qa-roquecraft-fortaleza": {
       "estado": "verde",
       "exit": 0,
       "segundos": 15,
-      "quando": "2026-11-25T22:14:14.952Z"
+      "quando": "2026-12-20T11:18:51.714Z"
     },
     "qa-roquecraft-gelo": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 20,
-      "quando": "2026-11-25T22:14:49.844Z"
+      "segundos": 19,
+      "quando": "2026-12-20T11:19:23.537Z"
     },
     "qa-roquecraft-gelo-agua": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 14,
-      "quando": "2026-11-25T22:14:29.378Z"
+      "segundos": 13,
+      "quando": "2026-12-20T11:19:04.886Z"
     },
     "qa-roquecraft-goal20": {
       "estado": "verde",
       "exit": 0,
       "segundos": 6,
-      "quando": "2026-11-25T22:14:55.393Z"
+      "quando": "2026-12-20T11:19:29.161Z"
     },
     "qa-roquecraft-gravidade": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 20,
-      "quando": "2026-11-25T22:15:14.982Z"
+      "segundos": 18,
+      "quando": "2026-12-20T11:51:45.794Z"
     },
     "qa-roquecraft-halo-sombra": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 21,
-      "quando": "2026-11-25T22:15:35.516Z"
+      "segundos": 19,
+      "quando": "2026-12-20T11:20:06.963Z"
     },
     "qa-roquecraft-hotbar": {
       "estado": "verde",
       "exit": 0,
       "segundos": 5,
-      "quando": "2026-11-25T22:15:40.904Z"
+      "quando": "2026-12-20T11:20:12.403Z"
     },
     "qa-roquecraft-interface": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 19,
-      "quando": "2026-11-25T22:15:59.997Z"
+      "segundos": 15,
+      "quando": "2026-12-20T11:20:27.695Z"
     },
     "qa-roquecraft-inventario": {
       "estado": "verde",
       "exit": 0,
       "segundos": 5,
-      "quando": "2026-11-25T22:16:05.236Z"
+      "quando": "2026-12-20T11:20:32.890Z"
     },
     "qa-roquecraft-itens-mortos": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 1,
-      "quando": "2026-11-25T22:16:06.622Z"
+      "segundos": 0,
+      "quando": "2026-12-20T11:20:33.206Z"
     },
     "qa-roquecraft-jornada": {
       "estado": "verde",
       "exit": 0,
       "segundos": 0,
-      "quando": "2026-11-25T22:16:06.917Z"
+      "quando": "2026-12-20T11:20:33.468Z"
     },
     "qa-roquecraft-laje": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 33,
-      "quando": "2026-11-25T22:16:39.511Z"
+      "segundos": 30,
+      "quando": "2026-12-20T11:21:03.651Z"
     },
     "qa-roquecraft-lava": {
       "estado": "verde",
       "exit": 0,
       "segundos": 25,
-      "quando": "2026-11-25T22:17:04.723Z"
+      "quando": "2026-12-20T11:21:28.211Z"
     },
     "qa-roquecraft-lavoura": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 18,
-      "quando": "2026-11-25T22:17:22.253Z"
+      "segundos": 17,
+      "quando": "2026-12-20T11:21:45.344Z"
     },
     "qa-roquecraft-leito": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 56,
-      "quando": "2026-11-25T22:18:18.431Z"
+      "segundos": 54,
+      "quando": "2026-12-20T11:22:39.362Z"
     },
     "qa-roquecraft-lentes": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 24,
-      "quando": "2026-11-25T22:18:42.143Z"
+      "segundos": 19,
+      "quando": "2026-12-20T11:22:58.195Z"
     },
     "qa-roquecraft-malha": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 66,
-      "quando": "2026-11-25T22:19:47.722Z"
+      "segundos": 48,
+      "quando": "2026-12-20T11:23:45.830Z"
     },
     "qa-roquecraft-mao": {
       "estado": "humana",
-      "quando": "2026-11-25T21:57:44.427Z"
+      "quando": "2026-12-20T11:03:03.834Z"
     },
     "qa-roquecraft-menu-usavel": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 8,
-      "quando": "2026-11-25T22:19:56.180Z"
+      "segundos": 7,
+      "quando": "2026-12-20T11:23:53.303Z"
     },
     "qa-roquecraft-minimapa": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 26,
-      "quando": "2026-11-25T22:20:22.210Z"
+      "segundos": 25,
+      "quando": "2026-12-20T11:24:18.656Z"
     },
     "qa-roquecraft-mira": {
       "estado": "verde",
       "exit": 0,
       "segundos": 9,
-      "quando": "2026-11-25T22:20:31.453Z"
+      "quando": "2026-12-20T11:24:27.528Z"
     },
     "qa-roquecraft-mobile": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 37,
-      "quando": "2026-11-25T22:21:08.358Z"
+      "segundos": 36,
+      "quando": "2026-12-20T11:25:03.507Z"
     },
     "qa-roquecraft-mobilia-da-sala": {
       "estado": "verde",
       "exit": 0,
       "segundos": 8,
-      "quando": "2026-11-25T22:21:16.638Z"
+      "quando": "2026-12-20T11:25:11.699Z"
     },
     "qa-roquecraft-mobs": {
       "estado": "verde",
       "exit": 0,
       "segundos": 3,
-      "quando": "2026-11-25T22:21:19.749Z"
+      "quando": "2026-12-20T11:25:14.535Z"
     },
     "qa-roquecraft-monta-mapa": {
       "estado": "verde",
       "exit": 0,
       "segundos": 26,
-      "quando": "2026-11-25T22:21:45.751Z"
+      "quando": "2026-12-20T11:25:40.374Z"
     },
     "qa-roquecraft-muda": {
       "estado": "verde",
       "exit": 0,
       "segundos": 8,
-      "quando": "2026-11-25T22:21:53.377Z"
+      "quando": "2026-12-20T11:25:47.903Z"
     },
     "qa-roquecraft-nascer": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 70,
-      "quando": "2026-11-25T22:23:03.790Z"
+      "segundos": 71,
+      "quando": "2026-12-20T11:26:58.449Z"
     },
     "qa-roquecraft-navegacao": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 9,
-      "quando": "2026-11-25T22:23:12.847Z"
+      "segundos": 7,
+      "quando": "2026-12-20T11:27:05.685Z"
     },
     "qa-roquecraft-noite": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 57,
-      "quando": "2026-11-25T22:24:09.491Z"
+      "segundos": 56,
+      "quando": "2026-12-20T11:28:01.463Z"
     },
     "qa-roquecraft-olhar-cima": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 8,
-      "quando": "2026-11-25T22:24:17.478Z"
+      "segundos": 7,
+      "quando": "2026-12-20T11:28:08.651Z"
     },
     "qa-roquecraft-olho": {
       "estado": "humana",
-      "quando": "2026-11-25T21:57:44.427Z"
+      "quando": "2026-12-20T11:03:03.834Z"
     },
     "qa-roquecraft-onda": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 21,
-      "quando": "2026-11-25T22:24:38.856Z"
+      "segundos": 20,
+      "quando": "2026-12-20T11:28:29.027Z"
     },
     "qa-roquecraft-passo": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 90,
-      "quando": "2026-11-25T22:26:08.880Z"
+      "segundos": 89,
+      "quando": "2026-12-20T11:29:58.140Z"
     },
     "qa-roquecraft-pecas": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 30,
-      "quando": "2026-11-25T22:26:38.404Z"
+      "segundos": 28,
+      "quando": "2026-12-20T11:30:26.126Z"
     },
     "qa-roquecraft-pecuaria": {
       "estado": "verde",
       "exit": 0,
       "segundos": 17,
-      "quando": "2026-11-25T22:26:55.561Z"
+      "quando": "2026-12-20T11:30:43.040Z"
     },
     "qa-roquecraft-persistencia": {
       "estado": "verde",
       "exit": 0,
       "segundos": 6,
-      "quando": "2026-11-25T22:27:01.487Z"
+      "quando": "2026-12-20T11:30:48.953Z"
     },
     "qa-roquecraft-pocao": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 58,
-      "quando": "2026-11-25T22:28:31.677Z"
+      "segundos": 57,
+      "quando": "2026-12-20T11:32:18.602Z"
     },
     "qa-roquecraft-pocao-modificada": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 33,
-      "quando": "2026-11-25T22:27:34.125Z"
+      "segundos": 32,
+      "quando": "2026-12-20T11:31:21.272Z"
     },
     "qa-roquecraft-porta": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 27,
-      "quando": "2026-11-25T22:28:58.450Z"
+      "segundos": 26,
+      "quando": "2026-12-20T11:32:44.648Z"
     },
     "qa-roquecraft-portal": {
       "estado": "verde",
       "exit": 0,
       "segundos": 4,
-      "quando": "2026-11-25T22:29:02.902Z"
+      "quando": "2026-12-20T11:32:49.032Z"
     },
     "qa-roquecraft-pouso": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 24,
-      "quando": "2026-11-25T22:29:26.544Z"
+      "segundos": 23,
+      "quando": "2026-12-20T11:33:12.337Z"
     },
     "qa-roquecraft-prod": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 17,
-      "quando": "2026-11-25T22:30:48.169Z"
+      "segundos": 16,
+      "quando": "2026-12-20T11:34:30.482Z"
     },
     "qa-roquecraft-prod-mobile": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 65,
-      "quando": "2026-11-25T22:30:31.557Z"
+      "segundos": 62,
+      "quando": "2026-12-20T11:34:14.751Z"
     },
     "qa-roquecraft-queda": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 23,
-      "quando": "2026-11-25T22:31:11.163Z"
+      "segundos": 22,
+      "quando": "2026-12-20T11:34:52.503Z"
     },
     "qa-roquecraft-raio": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 21,
-      "quando": "2026-11-25T22:31:32.054Z"
+      "segundos": 20,
+      "quando": "2026-12-20T11:35:12.658Z"
     },
     "qa-roquecraft-redstone": {
       "estado": "verde",
       "exit": 0,
       "segundos": 7,
-      "quando": "2026-11-25T22:31:38.990Z"
+      "quando": "2026-12-20T11:35:19.443Z"
     },
     "qa-roquecraft-reflexo": {
       "estado": "verde",
       "exit": 0,
       "segundos": 19,
-      "quando": "2026-11-25T22:31:58.408Z"
+      "quando": "2026-12-20T11:35:37.993Z"
     },
     "qa-roquecraft-refracao": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 20,
-      "quando": "2026-11-25T22:32:18.212Z"
+      "segundos": 19,
+      "quando": "2026-12-20T11:35:56.625Z"
     },
     "qa-roquecraft-relogio-da-sala": {
       "estado": "verde",
       "exit": 0,
       "segundos": 4,
-      "quando": "2026-11-25T22:32:22.134Z"
+      "quando": "2026-12-20T11:36:00.507Z"
     },
     "qa-roquecraft-rotina": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 51,
-      "quando": "2026-11-25T22:33:13.036Z"
+      "segundos": 50,
+      "quando": "2026-12-20T11:36:50.830Z"
     },
     "qa-roquecraft-sobe": {
       "estado": "verde",
       "exit": 0,
       "segundos": 11,
-      "quando": "2026-11-25T22:33:23.973Z"
+      "quando": "2026-12-20T11:37:01.724Z"
     },
     "qa-roquecraft-som": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 123,
-      "quando": "2026-11-25T22:35:40.728Z"
+      "segundos": 64,
+      "quando": "2026-12-20T11:38:19.185Z"
     },
     "qa-roquecraft-som-arranque": {
       "estado": "verde",
       "exit": 0,
       "segundos": 14,
-      "quando": "2026-11-25T22:33:37.679Z"
+      "quando": "2026-12-20T11:37:15.415Z"
     },
     "qa-roquecraft-sombra": {
       "estado": "verde",
       "exit": 0,
       "segundos": 9,
-      "quando": "2026-11-25T22:37:29.391Z"
+      "quando": "2026-12-20T11:40:01.628Z"
     },
     "qa-roquecraft-sombra-baixa": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 73,
-      "quando": "2026-11-25T22:36:53.502Z"
+      "segundos": 69,
+      "quando": "2026-12-20T11:39:27.837Z"
     },
     "qa-roquecraft-sombra-lado": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 27,
-      "quando": "2026-11-25T22:37:20.245Z"
+      "segundos": 25,
+      "quando": "2026-12-20T11:39:52.492Z"
     },
     "qa-roquecraft-teleporte": {
       "estado": "verde",
       "exit": 0,
       "segundos": 22,
-      "quando": "2026-11-25T22:37:50.993Z"
+      "quando": "2026-12-20T11:40:23.129Z"
     },
     "qa-roquecraft-texturas": {
       "estado": "verde",
       "exit": 0,
       "segundos": 13,
-      "quando": "2026-11-25T22:38:04.238Z"
+      "quando": "2026-12-20T11:40:35.676Z"
     },
     "qa-roquecraft-tocha": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 23,
-      "quando": "2026-11-25T22:38:27.648Z"
+      "segundos": 22,
+      "quando": "2026-12-20T11:40:57.715Z"
     },
     "qa-roquecraft-toque": {
       "estado": "verde",
       "exit": 0,
       "segundos": 10,
-      "quando": "2026-11-25T22:38:37.460Z"
+      "quando": "2026-12-20T11:41:07.393Z"
     },
     "qa-roquecraft-travessia": {
       "estado": "verde",
       "exit": 0,
       "segundos": 12,
-      "quando": "2026-11-25T22:38:49.669Z"
+      "quando": "2026-12-20T11:41:19.528Z"
     },
     "qa-roquecraft-vento": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 99,
-      "quando": "2026-11-25T22:40:28.822Z"
+      "segundos": 86,
+      "quando": "2026-12-20T11:42:45.798Z"
     },
     "qa-roquecraft-vila": {
       "estado": "verde",
       "exit": 0,
-      "segundos": 40,
-      "quando": "2026-11-25T22:41:09.180Z"
+      "segundos": 37,
+      "quando": "2026-12-20T11:43:23.022Z"
     }
   }
 }
