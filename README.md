@@ -88,7 +88,7 @@ How the pieces connect, with the flows in sequence diagrams, is in
 
 ## Project status and limits
 
-Version 0.1.3 ([`package.json`](package.json)), pinned by RoqueOS through the exact tag `v0.1.3`.
+Version 0.1.12 ([`package.json`](package.json)), pinned by RoqueOS through the exact tag `v0.1.12`.
 Measured on 18/11/2026 in a Linux container: `yarn verificar` is red. `yarn lint`,
 `yarn format:check` and `yarn jogo:check` pass; `yarn test` fails 4 of 3572 tests, two because
 the probe sweep and the mesher ledger are older than 21 days and two time ceilings in

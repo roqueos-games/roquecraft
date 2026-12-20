@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.12 (20/12/2026) · Controle de movimento no celular
+
+- O controle de movimento tem um grupo identificado pelo nome no idioma do jogador. Os gestos de toque continuam iguais.
+
 ## 0.1.11 (20/12/2026) · Tocha fina e lente parada
 
 - A tocha na mão volta a ser uma haste: a chama afina para cima e não passa de quatro pixels, e a peça mede 4 × 16 em vez de 6 × 16. O teste de unidade passa a medir a peça que chega na mão, e não só a tabela de recuo.

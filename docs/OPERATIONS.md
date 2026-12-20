@@ -56,7 +56,7 @@ git push origin v0.1.4
 Then, in `roqueos-front`, the pin `"@roqueos-games/roquecraft": "github:roqueos-games/roquecraft#v<version>"`
 is bumped and reviewed. Nothing here reaches players until that bump and the RoqueOS deploy
 (`yarn deploy` in `roqueos-front`). `v0.1.4` above is an example; on 20/12/2026 the current version
-is 0.1.11, and every version from 0.1.4 on has its CHANGELOG section.
+is 0.1.12, and every version from 0.1.4 on has its CHANGELOG section.
 
 Visible changes do not close without the game actually open (`yarn dev`) and a screenshot; GPU
 changes only with evidence on a real iPhone ([`CLAUDE.md`](../CLAUDE.md)).

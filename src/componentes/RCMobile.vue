@@ -4,6 +4,7 @@
     <div
       ref="stickEl"
       class="rc-mob__stick"
+      role="group"
       :aria-label="t('roqueCraft.move')"
       @touchstart.prevent="onStart"
       @touchmove.prevent="onMove"

@@ -22,6 +22,14 @@ const montar = (props = {}) => mount(RCMobile, { props, global: { stubs: { RCIco
 const toque = (w, sel) => w.get(sel).trigger('touchstart')
 
 describe('RCMobile', () => {
+  it('o analógico de dois eixos expõe um grupo com o nome de movimento', () => {
+    const w = montar()
+    const analogico = w.get('.rc-mob__stick')
+    expect(analogico.attributes('role')).toBe('group')
+    expect(analogico.attributes('aria-label')).toBe('roqueCraft.move')
+    w.unmount()
+  })
+
   it('os três botões de sempre existem e emitem o verbo deles', async () => {
     const w = montar()
     await toque(w, '[data-test="rc-mob-inventario"]')
