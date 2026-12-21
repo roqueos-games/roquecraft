@@ -22,3 +22,4 @@ docs/planos/
 docs/dev-docs/
 # O que as sondas de QA escrevem quando rodam.
 scripts/
+artifacts
