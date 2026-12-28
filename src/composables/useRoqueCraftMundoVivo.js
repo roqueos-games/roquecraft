@@ -148,7 +148,7 @@ export function useRoqueCraftMundoVivo({
     ) {
       eng.ondularAgua(x + 0.5, z + 0.5, ONDA_DA_EDICAO)
     }
-    w.edit(x, y, z, id)
+    const mudou = w.edit(x, y, z, id)
     // Toda edicao do mundo acorda a vizinhanca. E por aqui que a areia descobre
     // que perdeu o apoio - e por aqui que ela descobre INDEPENDENTE de como
     // perdeu: quebrando, com `fill`, ou porque outra areia pousou embaixo.
@@ -159,6 +159,7 @@ export function useRoqueCraftMundoVivo({
       registroDeEdicoes.registrar(x, y, z, id)
       guardar()
     }
+    return mudou
   }
 
   /**
@@ -587,6 +588,7 @@ export function useRoqueCraftMundoVivo({
     // O registro de edicoes: o componente conversa com o save por aqui.
     mapaDeEdicoes: registroDeEdicoes.mapa,
     registrar: registroDeEdicoes.registrar,
+    foiEditado: registroDeEdicoes.foiEditado,
     coletar: registroDeEdicoes.coletar,
   }
 }

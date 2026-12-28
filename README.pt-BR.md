@@ -55,6 +55,12 @@ O aldeão conversa por um modelo de linguagem quando o host oferece a capacidade
 modelo agora. Sem ela, com o modelo fora do ar ou demorando, ele responde com as falas locais do
 jogo ([`src/servicos/falaDoRoqueOS.js`](src/servicos/falaDoRoqueOS.js)).
 
+## Pontos de exploração
+
+Entre na conta e crie um mundo no modo sobrevivência para um jogador. A primeira extração de cada família de materiais naturais soma pontos à expedição. Solo (terra ou grama) vale 10, madeira 30, pedra 50, carvão 80, cobre 100, ferro 150, ouro 200, redstone 250, esmeralda 300 e diamante 400. O máximo é 1.570 pontos. É preciso quebrar o bloco e gerar um recurso, usando a ferramenta adequada quando necessário.
+
+Blocos já editados, materiais repetidos, inventário, tempo e distância não rendem pontos. Entrar no criativo, usar os comandos que exigem esse modo, jogar em sala ou mudar de conta encerra a elegibilidade. O mundo salvo não distingue o histórico de modos e de titulares. É possível continuar esse mundo normalmente, mas cada expedição competitiva começa em um mundo novo. A maior marca fica na conta. Um aviso mostra os pontos de cada recorde. Se a rede falhar, o jogo tenta reenviar a marca pendente da mesma conta ao reconectar ou iniciar outra expedição. O formato dos mundos e as mensagens das salas permanecem intactos.
+
 ## As partes
 
 ```mermaid

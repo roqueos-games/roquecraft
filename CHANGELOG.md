@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.13 (28/12/2026)
+
+- O Pódio recebe o melhor resultado de exploração de uma expedição solo em sobrevivência. Cada tipo de matéria-prima natural pontua uma vez e há aviso de recorde nos dez idiomas.
+
 ## 0.1.12 (20/12/2026) · Controle de movimento no celular
 
 - O controle de movimento tem um grupo identificado pelo nome no idioma do jogador. Os gestos de toque continuam iguais.

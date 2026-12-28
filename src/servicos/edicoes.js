@@ -66,6 +66,10 @@ export function criarRegistroDeEdicoes({
   return {
     mapa,
     registrar,
+    foiEditado(x, y, z) {
+      const chave = chunkKey(toChunkCoord(x), toChunkCoord(z))
+      return mapa.get(chave)?.has(localIndex(toLocalCoord(x), y, toLocalCoord(z))) ?? false
+    },
     coletar,
     /** Quantos blocos distintos estão registrados. Serve pro QA e pro HUD. */
     get quantos() {

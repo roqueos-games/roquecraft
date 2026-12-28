@@ -1,4 +1,5 @@
 {
+  "podiumRecord": "Novo recorde no Pódio! {pontos} pontos de exploração.",
   "title": "RoqueCraft",
   "common": {
     "close": "Fechar",
