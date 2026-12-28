@@ -39,6 +39,16 @@ function montar({ dimensao = 'overworld', sobOsPes = AIR, retorno = { x: 3, y: 7
 }
 
 describe('travessia — o portal do Fim', () => {
+  it('trocar de mundo limpa o mapa vivo por referência e as edições de outras dimensões', () => {
+    const edicoes = new Map([['2,3', new Map([[91, 2]])]])
+    const t = criarTravessia({ edicoes })
+    t.doSave([['nether', new Map(edicoes)]])
+    expect(t.paraSave('overworld')).toHaveLength(1)
+    t.reiniciar()
+    expect(edicoes.size).toBe(0)
+    expect(t.paraSave('overworld')).toEqual([])
+  })
+
   it('parado no portal do Fim por 1,2 s, o jogador vai ao Fim e pousa na plataforma', () => {
     const { t, log, trocarBloco } = montar({ sobOsPes: ID.endPortal })
     // Onze passos de 0,1 s: 1,1 s, abaixo da espera de 1,2.

@@ -1006,6 +1006,8 @@ async function boot() {
 // porque o endereço não deixava: cada uma mexia num `let` daqui. Os `let` entram
 // por par [ler, pôr] e as regras puras por injeção, que é o que dá teste a elas.
 const abertura = useRoqueCraftAbertura({
+  travessia,
+  expedicao,
   jogador: player,
   voando: flying,
   menuAberto: menuOpen,
