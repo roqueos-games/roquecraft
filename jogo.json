@@ -49,7 +49,10 @@
     "minAltura": 400
   },
   "aceitaConvite": true,
-  "entraNoPodio": false,
-  "recorde": null,
+  "entraNoPodio": true,
+  "recorde": {
+    "chave": "best",
+    "maiorEMelhor": true
+  },
   "capacidades": ["salaAoVivo", "progresso"]
 }

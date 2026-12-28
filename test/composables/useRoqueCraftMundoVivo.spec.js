@@ -679,3 +679,13 @@ describe('cana', () => {
     expect(soltos.map((s) => s[0])).toContain('sugarCane')
   })
 })
+
+it('uma pedra colocada e removida nunca volta a ser natural, inclusive em chunk negativo', () => {
+  const { mv } = montar()
+  expect(mv.foiEditado(-1, 42, -17)).toBe(false)
+  mv.editar(-1, 42, -17, PEDRA)
+  expect(mv.foiEditado(-1, 42, -17)).toBe(true)
+  expect(mv.foiEditado(-1, 41, -17)).toBe(false)
+  mv.editar(-1, 42, -17, 0)
+  expect(mv.foiEditado(-1, 42, -17)).toBe(true)
+})

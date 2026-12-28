@@ -325,6 +325,14 @@ export function criarTravessia(ctx) {
             return itens.flatMap(([i, id2]) => [cx, cz, i, id2])
           }),
         ]),
+    /** A nova semente não compartilha blocos ou portais com a visita anterior. */
+    reiniciar() {
+      ctx.edicoes.clear()
+      guardadas.clear()
+      dentroDoPortal = 0
+      atravessando = false
+      imune = false
+    },
     /** O que o save trouxe das outras dimensões, na volta do carregamento. */
     doSave: (lista) => {
       for (const [id, mapa] of lista || []) {

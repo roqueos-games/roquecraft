@@ -37,6 +37,8 @@
  * @param {{value: number}} ctx.slotEscolhido
  * @param {{value: Array}} ctx.inventario
  * @param {object} ctx.sobrevivencia  estado reativo
+ * @param {object} ctx.travessia  memória das edições das dimensões
+ * @param {object} ctx.expedicao  elegibilidade da sessão no pódio
  * @param {object} ctx.entidades  o composable das listas (`limpar`)
  * @param {() => object|null} ctx.mundo  GETTER: o mundo é recriado
  * @param {[() => number, (v:number)=>void]} ctx.instante  `ticks` do componente
@@ -176,6 +178,7 @@ export function useRoqueCraftAbertura(ctx) {
 
   /** "Continuar": volta pra onde o save mandou o jogador estar. */
   async function comecarDoSave() {
+    ctx.expedicao.invalidar()
     const salvo = lerSalvo()
     if (salvo) {
       p.x = salvo.x
@@ -210,7 +213,8 @@ export function useRoqueCraftAbertura(ctx) {
     p.y = sp.y + 2
     p.vy = 0
     p.fallStart = p.y
-    mundo().reset(semente.value, null)
+    ctx.travessia.reiniciar()
+    mundo().reset(semente.value, null, 'overworld')
     // O reset descarta o centro antigo. Pedir o novo antes de esperar evita
     // depender do primeiro passo de física para começar a carregar o destino.
     mundo().setPlayerPosition(p.x, p.y, p.z)

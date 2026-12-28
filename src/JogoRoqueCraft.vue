@@ -239,6 +239,8 @@ import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick, p
 import { emModoE2E, estadoE2E } from '@roqueos-games/jogo-sdk'
 import { CHAVE_DOS_TEXTOS, criarT } from './textosDoJogo.js'
 import { criarNotificar } from './avisos.js'
+import { criarRecorde } from './recorde.js'
+import { criarExpedicao } from './servicos/expedicao.js'
 import Icone from './Icone.vue'
 import { bonusDeForca, efeitosDoSave } from './servicos/efeitos.js'
 import { useRoqueCraftPaineis } from './composables/useRoqueCraftPaineis.js'
@@ -383,6 +385,11 @@ provide(CHAVE_DOS_TEXTOS, t)
 
 // Os avisos do jogo vão ao `host.avisar`, com o tipo do contrato (`avisos.js`).
 const notificar = criarNotificar((mensagem, opcoes) => props.host.avisar(mensagem, opcoes))
+const recordeDoPodio = criarRecorde(props.host, (pontos) => {
+  props.host.avisar(t('roqueCraft.podiumRecord', { pontos }), { tipo: 'sucesso' })
+})
+const expedicao = criarExpedicao(recordeDoPodio)
+onBeforeUnmount(recordeDoPodio.fechar)
 
 // A sala ao vivo e o save na conta, sobre as capacidades do host. Os nomes das
 // operações são os de antes da extração (ver `roqueCraftRoom.js` e
@@ -999,6 +1006,8 @@ async function boot() {
 // porque o endereço não deixava: cada uma mexia num `let` daqui. Os `let` entram
 // por par [ler, pôr] e as regras puras por injeção, que é o que dá teste a elas.
 const abertura = useRoqueCraftAbertura({
+  travessia,
+  expedicao,
   jogador: player,
   voando: flying,
   menuAberto: menuOpen,
@@ -1036,7 +1045,10 @@ const abertura = useRoqueCraftAbertura({
 const enterMenu = abertura.entrarNoMenu
 const chaoParaNascer = abertura.chaoParaNascer
 const startFromSave = abertura.comecarDoSave
-const startNewWorld = abertura.comecarMundoNovo
+function startNewWorld() {
+  expedicao.iniciar({ modo: mode.value, sala: mp.active, teste: emModoE2E() })
+  return abertura.comecarMundoNovo()
+}
 const waitForSpawnChunk = abertura.esperarOChaoChegar
 
 function openLobbyFromMenu() {
@@ -1514,7 +1526,8 @@ function breakBlock(x, y, z, id) {
   for (const s of quebrarMobilia(x, y, z)) {
     soltarItem(s.item, s.count, x + 0.5, y + 0.4, z + 0.5, 0xbb9660, { dur: s.dur })
   }
-  applyEdit(x, y, z, AIR)
+  const editado = mundoVivo.foiEditado(x, y, z)
+  const extraido = applyEdit(x, y, z, AIR)
   // CAMA E PORTA VÃO INTEIRAS (`duplos.js`): a metade órfã é um objeto meio
   // vivo, e não dropa nada — a peça já saiu com a primeira.
   const gemea = metadeGemea(id, x, y, z, (a, b, c) => world.getBlock(a, b, c))
@@ -1527,7 +1540,9 @@ function breakBlock(x, y, z, id) {
   engine?.viewmodel.swing('hit')
   if (mode.value === 'survival') {
     // TODOS os drops: folha de carvalho dá muda E maçã; cascalho dá pederneira.
-    for (const drop of blockDrops(id, heldTool())) {
+    const recursos = blockDrops(id, heldTool())
+    if (extraido && !mp.active && !emModoE2E()) expedicao.extrair(def?.key, editado, recursos)
+    for (const drop of recursos) {
       soltarItem(drop.item, drop.count, x + 0.5, y + 0.3, z + 0.5, blockTintColor(def))
     }
     if (def?.xp) addXp(survival, def.xp)
@@ -2147,6 +2162,15 @@ const {
   closeChat,
   submitChat,
 } = multijogador
+
+// Mesmo uma passagem curta pelo criativo ou por uma sala encerra a elegibilidade.
+watch(
+  [mode, () => mp.active],
+  ([modo, sala]) => {
+    if (modo !== 'survival' || sala) expedicao.invalidar()
+  },
+  { flush: 'sync' },
+)
 
 // ⚠️ AQUI, ENTRE OS DOIS. A entrada pergunta "tem tela aberta?" já no primeiro
 // tique do `watch` dela, logo abaixo: no fim do setup isto matava o jogo em TDZ

@@ -54,6 +54,12 @@ The villager talks through a language model when the host offers the `ia` capabi
 there is a model right now. Without it, with the model down or slow, it answers with the game's
 local lines ([`src/servicos/falaDoRoqueOS.js`](src/servicos/falaDoRoqueOS.js)).
 
+## Exploration score
+
+Start a new solo Survival world while signed in. Your first successful harvest of each natural material family adds points to that expedition. Soil (dirt or grass) gives 10, logs 30, stone 50, coal 80, copper 100, iron 150, gold 200, redstone 250, emerald 300 and diamond 400. The maximum is 1,570 points. You must break the block and get a real drop, using a suitable tool when required.
+
+Previously edited blocks, repeated materials, inventory, time and distance add nothing. Creative mode, commands that require it, multiplayer or switching accounts invalidate the expedition. A saved world has no trustworthy history of mode or ownership. You can continue it normally, but competitive expeditions start in a new world. Your best score remains on the account. A notification shows each improved score. The game retries a pending record for the same account when back online or starting another expedition. Existing world data and room messages do not change.
+
 ## The parts
 
 ```mermaid

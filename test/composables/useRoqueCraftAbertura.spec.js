@@ -62,7 +62,11 @@ function montar(over = {}) {
     findSpawn: vi.fn(() => ({ x: 10, y: 80, z: -10 })),
   }
 
+  const expedicao = { invalidar: vi.fn() }
+  const travessia = { reiniciar: vi.fn() }
   const a = useRoqueCraftAbertura({
+    expedicao,
+    travessia,
     jogador,
     voando,
     menuAberto,
@@ -89,6 +93,8 @@ function montar(over = {}) {
 
   return {
     a,
+    expedicao,
+    travessia,
     jogador,
     voando,
     menuAberto,
@@ -199,6 +205,8 @@ describe('useRoqueCraftAbertura', () => {
     // Pousou depois de voltar: a posição final é a do pouso, mas o mundo foi
     // avisado das duas — e a PRIMEIRA é a do save. Sem essa primeira, o jogador
     // pousaria onde o menu deixou a câmera, e não onde ele parou de jogar.
+    expect(c.expedicao.invalidar).toHaveBeenCalledOnce()
+    expect(c.travessia.reiniciar).not.toHaveBeenCalled()
     expect(c.mundo().setPlayerPosition.mock.calls[0]).toEqual([100, 70, 200])
     expect(c.voando.value).toBe(false)
   })
@@ -223,7 +231,8 @@ describe('useRoqueCraftAbertura', () => {
       fake: 'novo',
       s: c.semente.value,
     })
-    expect(c.mundo().reset).toHaveBeenCalledWith(c.semente.value, null)
+    expect(c.travessia.reiniciar).toHaveBeenCalledOnce()
+    expect(c.mundo().reset).toHaveBeenCalledWith(c.semente.value, null, 'overworld')
     expect(c.temSave.value).toBe(true)
     expect(c.diaDoSave.value).toBe(1)
     // A posição gravada é a do NASCIMENTO (spawn + 2), não a do pouso que vem
