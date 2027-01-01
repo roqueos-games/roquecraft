@@ -44,6 +44,12 @@ A documentação começa em `docs/INDEX.md` (inglês; o par em português em `do
 
 Desde 13/12/2026, qualquer deploy de servidor de jogo, inclusive teste, usa exclusivamente SSH `agentes` (hostname `acemagic-zero`). Conferir a chave SSH fixada, o hostname, o ambiente e o projeto antes de gravar. Em caso de divergência, parar. Nunca publicar na `acemagic-two` ou em `servidor2`, nem como alternativa. Instruções anteriores sobre esses destinos são históricas. Preservar os processos de distribuição de jogos estáticos, SDK e catálogo. Esta regra não autoriza publicar.
 
-## Conhecimento deste jogo
+<!-- padrao-de-jogos -->
 
-O que já foi decidido, pesquisado, medido, aprovado e recusado está em [`docs/CONHECIMENTO.md`](docs/CONHECIMENTO.md). Leia antes de mudar tela, gráfico, arte, som, movimento ou regra, e atualize no mesmo trabalho. Em mudança visível, um agente constrói e outro julga, com critérios escritos antes.
+## Padrão de jogos
+
+Antes de mudar tela, gráfico, arte, som, movimento ou regra, leia [`docs/PADRAO-DE-JOGOS.md`](docs/PADRAO-DE-JOGOS.md). Um agente constrói e outro julga, com critérios escritos antes.
+
+O que já foi decidido, pesquisado, medido e recusado está em [`docs/CONHECIMENTO.md`](docs/CONHECIMENTO.md). Atualize no mesmo trabalho.
+
+<!-- /padrao-de-jogos -->
