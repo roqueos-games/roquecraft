@@ -70,6 +70,7 @@
   ],
   "dispensas": {},
   "historico": {
+    "docs/CONHECIMENTO.md": "diário de decisões, medidas, pesquisas e erros do jogo, em português e sem par de propósito; o que vale como referência está em docs/ARCHITECTURE.md e docs/REFERENCE.md",
     "docs/README.md": "nota de proveniência dos documentos importados do roqueos-front na extração de 26/09/2026, com a tradução dos caminhos; registro de época, em português, sem par de propósito",
     "docs/regras/44-roquecraft-arquitetura.md": "cópia sem mudar uma letra da rule 44 do roqueos-front (conferida pelo hash do git), citada pela rule 36 do front e pelo contexto do kit; o que vale hoje está em docs/ARCHITECTURE.md",
     "docs/dev-docs/roquecraft-v2.md": "dev-doc do RoqueCraft v2 copiado sem mudança do roqueos-front e citado pela rule 36 de lá; registro das armadilhas de shader de 19/08/2026, com os caminhos do front",
